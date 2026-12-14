@@ -12,6 +12,8 @@ const EXPORTED = [
   'isDue_', 'chargeDay_', 'addMonths_', 'monthKeyOf_', 'colLetter_', 'codeOf_', 'roundMoney_',
   'transactionRow_', 'runsOf_',
   'FORM_ITEMS', 'categoryChoices_', 'entryFromForm_', 'parseAmount_',
+  'parseCsv_', 'parseDate_', 'normalizeText_', 'guessMapping_', 'statementEntries_',
+  'matchExisting_', 'jsonForHtml_',
 ];
 
 function loadGas() {

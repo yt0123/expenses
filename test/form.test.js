@@ -57,11 +57,3 @@ test('entryFromForm_ keeps a category choice that no longer exists', () => {
 test('entryFromForm_ rejects an amount that is not a number', () => {
   assert.throws(() => gas.entryFromForm_({ amount: 'abc', category: '給与' }, choices, submitted, toDate), /amount/);
 });
-
-test('parseAmount_ accepts separators and currency signs', () => {
-  assert.equal(gas.parseAmount_('1,200'), 1200);
-  assert.equal(gas.parseAmount_('¥3,000'), 3000);
-  assert.equal(gas.parseAmount_('$12.50'), 12.5);
-  assert.ok(Number.isNaN(gas.parseAmount_('')));
-  assert.ok(Number.isNaN(gas.parseAmount_(undefined)));
-});

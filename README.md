@@ -1,8 +1,8 @@
 # My Expenses (Google Sheets)
 
-A household expense book on Google Sheets. An Apps Script project builds the
-whole spreadsheet. It works with **any Google account** (personal Gmail or any
-Workspace); nothing depends on a specific domain.
+An expense book on Google Sheets, for one person or several. An Apps Script
+project builds the whole spreadsheet. It works with **any Google account**
+(personal Gmail or any Workspace); nothing depends on a specific domain.
 
 ## Requirements
 
@@ -79,6 +79,9 @@ New books use **Noto Sans JP** (Japanese) or **Noto Sans** (English) as the
 theme font for all cells and charts. Change it any time in *Format → Theme*;
 setup only sets it when the book is created.
 
+To add a language, add a block to `MESSAGES` (`src/I18n.gs`) and to `SAMPLE`
+(`src/Sample.gs`) with the same keys, then run `npm test`.
+
 ## Time zone
 
 The book uses the **spreadsheet's** time zone (*File → Settings → Time
@@ -98,28 +101,6 @@ The currency defaults to the language: JPY (no decimals) for Japanese, USD
 are not converted. To add a currency, add it to `CURRENCIES` in `src/DataTabs.gs`; each language's
 default is in `LANGUAGE_DEFAULTS` in `src/I18n.gs`.
 
-## Code layout
-
-| File | Contents |
-|---|---|
-| `src/Menu.gs` | The App menu, setup and rebuilding the summary tabs |
-| `src/DataTabs.gs` | Builds the tabs you type into (Settings, Accounts, Categories, Recurring, Transactions), their column layouts and the currencies |
-| `src/Summaries.gs` | Builds the formula-only tabs (Monthly, Income, Savings, Budget, Dashboard) |
-| `src/Recurring.gs` | Posts recurring items to Transactions, the monthly trigger |
-| `src/Form.gs` | The entry Form: creating it, keeping its dropdowns current, adding each answer to Transactions |
-| `src/Transactions.gs` | The one way rows are added to Transactions (`appendTransactions_`), used by recurring posting and the sample data |
-| `src/Util.gs` | Date, money, label and column helpers |
-| `src/I18n.gs` | Every user-facing string, plus each language's default currency and font (`LANGUAGE_DEFAULTS`) |
-| `src/Sample.gs` | Starter rows (members, accounts, categories, recurring) and sample transactions, per language |
-| `test/*.test.js` | `npm test`, one file per source file; `test/load-gas.js` loads `src/*.gs` into one scope |
-
-All `.gs` files share one global scope. Keep top-level constants to plain
-values (no calls, no references to another file), so the order Apps Script
-loads the files in does not matter.
-
-To add a language, add a block to `MESSAGES` and to `SAMPLE` with the same
-keys, then run `npm test`.
-
 ## Tabs
 
 | Tab | What it is | Edit? |
@@ -133,7 +114,7 @@ keys, then run `npm test`.
 | Recurring | Templates for recurring items: fixed costs, savings transfers, salary | Yes |
 | Categories | Categories, subcategories, type (Expense / Savings / Income), monthly budget, savings target or expected income | Yes |
 | Accounts | Payment methods | Yes |
-| Settings | Household members ("Paid by") and currency | Yes |
+| Settings | Members ("Paid by") and currency | Yes |
 
 ## Fixed costs
 
@@ -178,7 +159,7 @@ as positive numbers. A regular salary goes in **Recurring**; the starter one is
 - The **Income** tab: expected vs received per subcategory, and whether this
   month's fixed income (e.g. salary) was posted and confirmed.
 
-## Adding transactions from a phone (Google Form)
+## Adding transactions with a Google Form
 
 **App → Set up / update entry form** creates a Google Form in your Drive (the
 first time) and shows its link, which is also kept on the Settings tab (E2).
@@ -193,7 +174,7 @@ added to Transactions right away, with Source = Form.
   If an old choice comes in anyway, the row is still added with that text as
   the category; fix it on Transactions.
 - **Who can answer:** anyone who has the link, without signing in. Share it
-  only with your household. If you ever need to, delete the Form in Drive and
+  only with the people who use the book. If you ever need to, delete the Form in Drive and
   run the menu item again to get a new link.
 - **Who runs it:** the answers are added by a trigger owned by the person
   who ran the menu item, the same as the monthly trigger. Running it again
@@ -203,7 +184,41 @@ added to Transactions right away, with Source = Form.
 - If adding an answer fails (for example an amount that is not a number),
   Google emails the trigger's owner; the answer stays in the Form.
 
-## Sharing with your household (different Google accounts)
+## Importing card and bank statements (CSV / TSV)
+
+**App → Import CSV / TSV…** (on a computer; the Sheets mobile app does not show
+the dialog):
+
+1. Pick the CSV or TSV file (tab-separated files are recognised by
+   themselves). It must be **UTF-8**; for a Shift_JIS export (common
+   for Japanese cards and banks), open it and save it as *CSV UTF-8* first.
+2. Pick the **Account** every row is recorded under (e.g. the card), and
+   optionally **Paid by**.
+3. Check the **columns**: Date, Amount, Shop / Memo, and for bank statements
+   with separate withdrawal and deposit columns, *Amount, 2nd column*. They
+   are guessed from the header row, and remembered per account after the
+   first import.
+4. Check the preview and the counts, then **Import**. Rows get
+   Source = Import.
+
+Rows are skipped when:
+
+- they have no date or amount (header and total lines);
+- Transactions already has a row of that account with the same **date and
+  amount**: imported before, or entered by hand or with the Form. Importing the
+  same file twice adds nothing;
+- a **recurring** row of that account with the same **month and amount** was
+  posted (e.g. a subscription charged to the card).
+
+Each existing row matches only once, so two identical purchases on one day
+are both kept. A *Variable* recurring item (electricity) usually differs from
+its estimate, so it is imported as well: delete one of the two.
+
+Imported rows have a blank category to fill in on Transactions. Delete lines
+you do not want from the file before importing, e.g. card payments in a bank
+statement, since each purchase is already in the card statement.
+
+## Sharing with others (different Google accounts)
 
 - **Share one book:** *Share* the spreadsheet with each member's Google
   account as Editor. Everyone uses the same sheet. The monthly trigger runs as

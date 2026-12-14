@@ -143,8 +143,8 @@ function buildTransactions_(ctx, sh) {
 }
 
 /**
- * Category, subcategory, account and member dropdowns on four adjacent
- * columns starting at `firstCol` (Transactions: C..F, Recurring: D..G).
+ * Category, subcategory, account and member dropdowns on adjacent columns
+ * starting at `firstCol` (Transactions: C..F, Recurring: D..G).
  */
 function setListRules_(ctx, sh, firstCol) {
   const lists = [

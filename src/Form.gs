@@ -166,16 +166,3 @@ function entryFromForm_(answers, choices, submitted, toDate) {
     source: 'form',
   };
 }
-
-/** A typed amount as a number: "1,200", "¥1200" and "$12.50" all work. NaN otherwise. */
-function parseAmount_(text) {
-  const cleaned = String(text === undefined || text === null ? '' : text).replace(/[^0-9.\-]/g, '');
-  return cleaned === '' ? NaN : Number(cleaned);
-}
-
-/** Rows 2.. of the first `width` columns of a tab, with blank rows left out. */
-function readRows_(sh, width) {
-  const last = sh.getLastRow();
-  if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, width).getValues().filter((row) => row[0] !== '');
-}

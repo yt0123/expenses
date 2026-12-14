@@ -95,3 +95,22 @@ function colLetter_(n) {
   }
   return s;
 }
+
+/**
+ * A typed or exported amount as a number, NaN if there is none: "1,200",
+ * "¥1,200", "1,200円", "$12.50", "-500" and "△500" (a Japanese minus) all work.
+ */
+function parseAmount_(text) {
+  const s = String(text === undefined || text === null ? '' : text).normalize('NFKC').trim();
+  const digits = s.replace(/[−–]/g, '-').replace(/[^0-9.\-]/g, '');
+  if (!/[0-9]/.test(digits)) return NaN;
+  const value = Number(digits);
+  return /^[△▲]/.test(s) ? -Math.abs(value) : value;
+}
+
+/** Rows 2.. of the first `width` columns of a tab, with blank rows left out. */
+function readRows_(sh, width) {
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, width).getValues().filter((row) => row[0] !== '');
+}

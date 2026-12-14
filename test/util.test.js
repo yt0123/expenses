@@ -39,3 +39,16 @@ test('colLetter_ converts column numbers to letters', () => {
   assert.equal(gas.colLetter_(26), 'Z');
   assert.equal(gas.colLetter_(27), 'AA');
 });
+
+test('parseAmount_ accepts separators and currency signs', () => {
+  assert.equal(gas.parseAmount_('1,200'), 1200);
+  assert.equal(gas.parseAmount_('¥3,000'), 3000);
+  assert.equal(gas.parseAmount_('$12.50'), 12.5);
+  assert.ok(Number.isNaN(gas.parseAmount_('')));
+  assert.ok(Number.isNaN(gas.parseAmount_(undefined)));
+  assert.equal(gas.parseAmount_('1,200円'), 1200);
+  assert.equal(gas.parseAmount_('-500'), -500);
+  assert.equal(gas.parseAmount_('△500'), -500);
+  assert.equal(gas.parseAmount_('１，２００'), 1200);
+  assert.ok(Number.isNaN(gas.parseAmount_('合計')));
+});

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font: 13px/1.4 'Noto Sans JP', 'Noto Sans', Arial, sans-serif; margin: 12px; color: #222; }
+    fieldset { border: 1px solid #dde; border-radius: 6px; margin: 0 0 10px; padding: 8px 10px; }
+    legend { font-weight: bold; }
+    label { display: inline-block; margin: 0 14px 6px 0; }
+    label span { display: block; color: #555; font-size: 12px; }
+    select, input[type=file] { font: inherit; max-width: 240px; }
+    #summary { margin: 8px 0; font-weight: bold; }
+    #message { color: #666; }
+    #error { color: #a11; white-space: pre-wrap; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
+    th, td { border: 1px solid #e3e6ea; padding: 3px 6px; text-align: left; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+    th { background: #eef1f5; }
+    h3 { font-size: 13px; margin: 10px 0 4px; }
+    .buttons { position: sticky; bottom: 0; background: #fff; padding-top: 8px; text-align: right; }
+    button { font: inherit; padding: 6px 16px; margin-left: 8px; }
+    button.primary { background: #1a73e8; color: #fff; border: 0; border-radius: 4px; }
+    button:disabled { opacity: .5; }
+  </style>
+</head>
+<body>
+  <fieldset>
+    <label><span data-text="file"></span><input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"></label>
+    <label><span data-text="account"></span><select id="account"></select></label>
+    <label><span data-text="paidBy"></span><select id="paidBy"></select></label>
+  </fieldset>
+
+  <fieldset id="columns" hidden>
+    <legend data-text="columns"></legend>
+    <label><span data-text="date"></span><select data-key="date"></select></label>
+    <label><span data-text="amount"></span><select data-key="amount"></select></label>
+    <label><span data-text="amount2"></span><select data-key="amount2"></select></label>
+    <label><span data-text="memo"></span><select data-key="memo"></select></label>
+  </fieldset>
+
+  <div id="message" data-text="pickFile"></div>
+  <div id="error"></div>
+  <div id="summary"></div>
+
+  <div id="results" hidden>
+    <h3 data-text="previewTitle"></h3>
+    <table id="entries"></table>
+    <h3 data-text="rawTitle"></h3>
+    <table id="raw"></table>
+  </div>
+
+  <div class="buttons">
+    <button id="cancel" data-text="cancel"></button>
+    <button id="import" class="primary" data-text="importButton" disabled></button>
+  </div>
+
+  <script>
+    const DATA = <?!= data ?>;
+    const T = DATA.text;
+    const $ = (id) => document.getElementById(id);
+    const state = { text: null, mapping: null, canImport: false };
+
+    document.querySelectorAll('[data-text]').forEach((el) => { el.textContent = T[el.dataset.text]; });
+    fill($('account'), DATA.accounts.map((a) => [a, a]));
+    fill($('paidBy'), [['', T.none]].concat(DATA.members.map((m) => [m, m])));
+
+    function fill(select, options, value) {
+      select.replaceChildren(...options.map(([v, label]) => {
+        const option = document.createElement('option');
+        option.value = v;
+        option.textContent = label;
+        return option;
+      }));
+      if (value !== undefined) select.value = value;
+    }
+
+    function table(el, rows, headers) {
+      el.replaceChildren();
+      const add = (cells, tag) => {
+        const tr = el.insertRow();
+        cells.forEach((text) => {
+          const cell = document.createElement(tag);
+          cell.textContent = text;
+          cell.title = text;
+          tr.appendChild(cell);
+        });
+      };
+      if (headers) add(headers, 'th');
+      rows.forEach((row) => add(row, 'td'));
+    }
+
+    /** The file as text, or null if it is not UTF-8 (e.g. a Shift_JIS export). */
+    async function decode(file) {
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function options() {
+      return { account: $('account').value, paidBy: $('paidBy').value, mapping: state.mapping };
+    }
+
+    function busy(on) {
+      $('import').disabled = true;
+      $('message').textContent = on ? T.working : '';
+      $('error').textContent = '';
+    }
+
+    function failed(error) {
+      $('message').textContent = '';
+      $('error').textContent = error && error.message ? error.message : String(error);
+      $('import').disabled = !state.canImport;
+    }
+
+    function preview() {
+      if (state.text === null) return;
+      busy(true);
+      google.script.run.withSuccessHandler(render).withFailureHandler(failed)
+        .importPreview(state.text, options());
+    }
+
+    function render(result) {
+      state.mapping = result.mapping;
+      const columns = result.columns.map((label, i) => [String(i), label]);
+      document.querySelectorAll('#columns select').forEach((select) => {
+        const optional = select.dataset.key === 'amount2' || select.dataset.key === 'memo';
+        const value = result.mapping[select.dataset.key];
+        fill(select, (optional ? [['', T.none]] : []).concat(columns), value === null ? '' : String(value));
+      });
+      $('columns').hidden = false;
+      $('results').hidden = false;
+      $('message').textContent = '';
+      $('summary').textContent = result.summary;
+      table($('entries'), result.entries, T.previewHeaders);
+      table($('raw'), result.rows, result.columns);
+      state.canImport = result.canImport;
+      $('import').disabled = !state.canImport;
+    }
+
+    $('file').addEventListener('change', async () => {
+      const file = $('file').files[0];
+      if (!file) return;
+      state.text = await decode(file);
+      state.mapping = null; // the account's saved mapping, or a guess
+      if (state.text === null) {
+        state.canImport = false;
+        failed(T.notUtf8);
+        return;
+      }
+      preview();
+    });
+    $('account').addEventListener('change', () => { state.mapping = null; preview(); });
+    document.querySelectorAll('#columns select').forEach((select) => {
+      select.addEventListener('change', () => {
+        state.mapping[select.dataset.key] = select.value === '' ? null : Number(select.value);
+        preview();
+      });
+    });
+
+    $('cancel').addEventListener('click', () => google.script.host.close());
+    $('import').addEventListener('click', () => {
+      busy(true);
+      google.script.run
+        .withSuccessHandler(() => google.script.host.close())
+        .withFailureHandler(failed)
+        .importCsv(state.text, options());
+    });
+  </script>
+</body>
+</html>

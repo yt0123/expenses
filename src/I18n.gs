@@ -46,6 +46,7 @@ const MESSAGES = {
       setup: 'Set up / repair tabs',
       rebuild: 'Rebuild summary tabs',
       form: 'Set up / update entry form',
+      importCsv: 'Import CSV / TSV…',
       deleteSamples: 'Delete sample transactions',
     },
     toast: {
@@ -60,6 +61,31 @@ const MESSAGES = {
     errors: {
       otherLanguage: (bookLanguage) =>
         `This book is set up in ${bookLanguage}. Switching languages is not supported.`,
+    },
+    import: {
+      title: 'Import CSV / TSV',
+      file: 'CSV or TSV file',
+      account: 'Account (for every row)',
+      paidBy: 'Paid by (for every row)',
+      columns: 'Columns',
+      date: 'Date',
+      amount: 'Amount',
+      amount2: 'Amount, 2nd column (deposits)',
+      memo: 'Shop / Memo',
+      none: '(none)',
+      pickFile: 'Pick a card or bank statement (CSV or TSV, UTF-8) to start.',
+      notUtf8: 'This file is not UTF-8. Save it as "CSV UTF-8" and pick it again.',
+      working: 'Working…',
+      previewTitle: 'First rows to add',
+      previewHeaders: ['Date', 'Amount', 'Shop / Memo'],
+      rawTitle: 'File contents (first rows)',
+      importButton: 'Import',
+      cancel: 'Cancel',
+      summary: (c) =>
+        `${c.add} to add · ${c.duplicates} already in Transactions · ` +
+        `${c.recurring} match posted recurring items · ` +
+        `${c.skipped} lines without a date or amount`,
+      done: (n) => `Imported ${n} row(s).`,
     },
     languageNames: { en: 'English', ja: 'Japanese' },
     settings: {
@@ -184,7 +210,7 @@ const MESSAGES = {
       accounts: '支払方法',
       settings: '設定',
     },
-    source: { manual: '手入力', recurring: '定期', import: '取込', form: 'フォーム' },
+    source: { manual: '手動入力', recurring: '定期', import: 'インポート', form: 'フォーム' },
     frequency: { monthly: '毎月', yearly: '毎年' },
     amountType: { fixed: '定額', variable: '変動' },
     status: { notPosted: '未計上', unconfirmed: '未確定', ok: '確定' },
@@ -204,6 +230,7 @@ const MESSAGES = {
       setup: 'セットアップ／修復',
       rebuild: '集計タブを再作成',
       form: '入力フォームを作成／更新',
+      importCsv: 'CSV・TSVを取り込む…',
       deleteSamples: 'サンプル取引を削除',
     },
     toast: {
@@ -218,6 +245,30 @@ const MESSAGES = {
     errors: {
       otherLanguage: (bookLanguage) =>
         `この家計簿は${bookLanguage}で作成されています。言語の切り替えには対応していません。`,
+    },
+    import: {
+      title: 'CSV・TSVインポート',
+      file: 'CSV・TSVファイル',
+      account: '支払方法（全行）',
+      paidBy: '支払者（全行）',
+      columns: '列の対応',
+      date: '日付',
+      amount: '金額',
+      amount2: '金額の2列目（入金）',
+      memo: '店名・メモ',
+      none: '（なし）',
+      pickFile: 'カードや銀行の明細（CSV・TSV、UTF-8）を選んでください。',
+      notUtf8: 'このファイルはUTF-8ではありません。「CSV UTF-8」形式で保存し直してから選んでください。',
+      working: '処理中…',
+      previewTitle: '追加される行（先頭）',
+      previewHeaders: ['日付', '金額', '店名・メモ'],
+      rawTitle: 'ファイルの内容（先頭）',
+      importButton: '取り込む',
+      cancel: 'キャンセル',
+      summary: (c) =>
+        `追加 ${c.add}件・インポート済み ${c.duplicates}件・定期と一致 ${c.recurring}件・` +
+        `日付や金額のない行 ${c.skipped}件`,
+      done: (n) => `${n}件を取り込みました。`,
     },
     languageNames: { en: '英語', ja: '日本語' },
     settings: {
@@ -277,7 +328,7 @@ const MESSAGES = {
       month: '月',
       kind: '種類',
       notes: {
-        source: '空欄は「手入力」として扱います。',
+        source: '空欄は「手動入力」として扱います。',
         confirmed: '定期の行のみ。オフ＝見込み額。実際の金額を入れたらオンにしてください。',
       },
     },
