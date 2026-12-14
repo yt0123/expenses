@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light dark;
+  --accent: #06c755; /* LINE green */
+  --muted: #888;
+  --border: #d0d4d9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 'Noto Sans JP', 'Noto Sans', system-ui, sans-serif;
+}
+
+main { max-width: 480px; margin: 0 auto; padding: 16px; }
+
+h1 { font-size: 20px; margin: 0 0 12px; }
+h2 { font-size: 16px; margin: 24px 0 8px; }
+
+label { display: block; margin-bottom: 12px; }
+label span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+
+input, select, button {
+  width: 100%;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+
+#amount { font-size: 24px; }
+
+/* iOS gives native date inputs a minimum width, so they overflow width: 100%. */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  min-height: calc(1.5em + 22px); /* the other fields' height, also when iOS shows no value */
+}
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
+button {
+  margin-top: 4px;
+  background: var(--accent);
+  border: 0;
+  color: #fff;
+  font-weight: bold;
+}
+button:disabled { opacity: .5; }
+
+#status { min-height: 1.5em; margin: 12px 0; }
+#status.error { color: #d33; }
+
+#userId {
+  font-family: ui-monospace, monospace;
+  padding: 8px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  user-select: all;
+  word-break: break-all;
+}
+
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; text-align: right; font-weight: bold; }

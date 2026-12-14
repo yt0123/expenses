@@ -13,7 +13,6 @@
 const FORM_PROPERTY = 'entryForm';
 // Questions, top to bottom: what you type most often comes first.
 const FORM_ITEMS = ['amount', 'category', 'memo', 'account', 'paidBy', 'date'];
-const FORM_URL_CELL = 'E2'; // on the Settings tab, under its label in E1
 
 function setupForm() {
   const ctx = context_(SpreadsheetApp.getActive());
@@ -34,10 +33,7 @@ function setupForm() {
 
   installFormTrigger_(form);
 
-  const settings = ctx.sheet('settings');
-  styleHeader_(settings.getRange('E1').setValue(m.settings.form));
-  settings.getRange(FORM_URL_CELL).setValue(form.getPublishedUrl());
-  settings.setColumnWidth(5, 320);
+  ctx.sheet('settings').getRange(FORM_URL_CELL).setValue(form.getPublishedUrl());
 
   SpreadsheetApp.getUi().alert(ctx.ui.toast.title, ctx.ui.toast.formReady(form.getPublishedUrl()),
     SpreadsheetApp.getUi().ButtonSet.OK);

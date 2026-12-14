@@ -1,0 +1,65 @@
+# Publishes the LINE mini app (line/miniapp) to GitHub Pages, under /line/
+# (https://<user>.github.io/<repository>/line/), so other pages can live next
+# to it. Nothing is built: the files are copied as they are, plus config.js,
+# written here from the repository variables LINE_LIFF_ID and LINE_API_URL
+# (Settings → Secrets and variables → Actions → Variables), so those stay out
+# of the repository.
+name: Publish LINE mini app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'line/miniapp/**'
+      - '.github/workflows/line-miniapp.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+# Upload and deploy are separate jobs: deploying in the same job as the upload
+# can miss the artifact that was just uploaded (actions/deploy-pages#451).
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Copy the page and write config.js
+        env:
+          LINE_LIFF_ID: ${{ vars.LINE_LIFF_ID }}
+          LINE_API_URL: ${{ vars.LINE_API_URL }}
+        run: |
+          if [ -z "$LINE_LIFF_ID" ] || [ -z "$LINE_API_URL" ]; then
+            echo "::error::Set the repository variables LINE_LIFF_ID and LINE_API_URL first."
+            exit 1
+          fi
+          mkdir -p _site/line
+          cp -R line/miniapp/. _site/line/
+          node -e '
+            const config = { liffId: process.env.LINE_LIFF_ID, apiUrl: process.env.LINE_API_URL };
+            require("fs").writeFileSync("_site/line/config.js", `window.CONFIG = ${JSON.stringify(config)};\n`);
+          '
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

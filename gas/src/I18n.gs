@@ -25,8 +25,9 @@ const MESSAGES = {
       categories: 'Categories',
       accounts: 'Accounts',
       settings: 'Settings',
+      lineSettings: 'LINE settings',
     },
-    source: { manual: 'Manual', recurring: 'Recurring', import: 'Import', form: 'Form' },
+    source: { manual: 'Manual', recurring: 'Recurring', import: 'Import', form: 'Form', line: 'LINE' },
     frequency: { monthly: 'Monthly', yearly: 'Yearly' },
     amountType: { fixed: 'Fixed', variable: 'Variable' },
     status: { notPosted: 'Not posted', unconfirmed: 'Unconfirmed', ok: 'OK' },
@@ -45,8 +46,9 @@ const MESSAGES = {
       trigger: 'Install monthly auto-posting (1st, 6am)',
       setup: 'Set up / repair tabs',
       rebuild: 'Rebuild summary tabs',
-      form: 'Set up / update entry form',
       importCsv: 'Import CSV / TSV…',
+      line: 'Set up LINE mini app…',
+      form: 'Set up / update entry form',
       deleteSamples: 'Delete sample transactions',
     },
     toast: {
@@ -87,6 +89,17 @@ const MESSAGES = {
         `${c.skipped} lines without a date or amount`,
       done: (n) => `Imported ${n} row(s).`,
     },
+    lineSetup: {
+      title: 'LINE mini app',
+      channelPrompt:
+        'Paste the Channel ID of your LINE MINI App channel (LINE Developers → the channel → ' +
+        'Basic settings). Leave blank to keep the current one.',
+      ready: (hasChannel) =>
+        'Saved. Save the web app URL (Deploy → Manage deployments) as the repository variable ' +
+        'LINE_API_URL (see the README), then add your LINE ID ' +
+        'to the LINE settings tab, column B: the mini app shows it the first time you open it.' +
+        (hasChannel ? '' : '\n\nNo channel ID is saved yet, so no one can sign in.'),
+    },
     languageNames: { en: 'English', ja: 'Japanese' },
     settings: {
       members: 'Members',
@@ -95,6 +108,36 @@ const MESSAGES = {
         'Changes how amounts are shown; amounts are not converted. ' +
         'After changing it, run App → Rebuild summary tabs.',
       form: 'Entry form',
+      formNote: 'The link to the entry form. Run App → Set up / update entry form to create it.',
+      notSet: 'Not set',
+    },
+    lineSettings: {
+      headers: ['Member', 'LINE ID'],
+      lineIdNote:
+        "The member's LINE user ID (starts with U). Only members with an ID here can use the " +
+        'LINE mini app, and their name becomes Paid by. The mini app shows your ID when you open it.',
+    },
+    line: {
+      title: 'Add a transaction',
+      amount: 'Amount',
+      category: 'Category',
+      account: 'Account',
+      date: 'Date',
+      memo: 'Memo',
+      none: '(none)',
+      add: 'Add',
+      adding: 'Adding…',
+      added: 'Added.',
+      thisMonth: 'This month',
+      income: 'Income',
+      spent: 'Expenses',
+      saved: 'Savings',
+      errors: {
+        auth: 'Could not confirm your LINE login. Close the mini app and open it again.',
+        notMember: 'You are not a member of this book yet. Ask its owner to put this ID on the LINE settings tab, column B:',
+        invalid: 'Check the amount and the category.',
+        server: 'Something went wrong. Try again.',
+      },
     },
     form: {
       title: 'My Expenses: add a transaction',
@@ -209,8 +252,9 @@ const MESSAGES = {
       categories: 'カテゴリ',
       accounts: '支払方法',
       settings: '設定',
+      lineSettings: 'LINE設定',
     },
-    source: { manual: '手動入力', recurring: '定期', import: 'インポート', form: 'フォーム' },
+    source: { manual: '手動入力', recurring: '定期', import: 'インポート', form: 'フォーム', line: 'LINE' },
     frequency: { monthly: '毎月', yearly: '毎年' },
     amountType: { fixed: '定額', variable: '変動' },
     status: { notPosted: '未計上', unconfirmed: '未確定', ok: '確定' },
@@ -229,8 +273,9 @@ const MESSAGES = {
       trigger: '毎月の自動計上を設定（1日 6時）',
       setup: 'セットアップ／修復',
       rebuild: '集計タブを再作成',
-      form: '入力フォームを作成／更新',
       importCsv: 'CSV・TSVを取り込む…',
+      line: 'LINEミニアプリを設定…',
+      form: '入力フォームを作成／更新',
       deleteSamples: 'サンプル取引を削除',
     },
     toast: {
@@ -270,6 +315,17 @@ const MESSAGES = {
         `日付や金額のない行 ${c.skipped}件`,
       done: (n) => `${n}件を取り込みました。`,
     },
+    lineSetup: {
+      title: 'LINEミニアプリ',
+      channelPrompt:
+        'LINEミニアプリのチャネルのチャネルID（LINE Developers → チャネル → チャネル基本設定）を' +
+        '貼り付けてください。空欄のままなら今のIDを使います。',
+      ready: (hasChannel) =>
+        '保存しました。ウェブアプリのURL（デプロイ → デプロイを管理）を' +
+        'リポジトリ変数 LINE_API_URL に保存してください（READMEを参照）。そのあと、LINE設定タブのB列に' +
+        '自分のLINE IDを入れてください。IDはミニアプリを初めて開いたときに表示されます。' +
+        (hasChannel ? '' : '\n\nチャネルIDが未保存のため、まだ誰もログインできません。'),
+    },
     languageNames: { en: '英語', ja: '日本語' },
     settings: {
       members: 'メンバー',
@@ -278,6 +334,36 @@ const MESSAGES = {
         '金額の表示形式だけが変わり、金額は換算されません。' +
         '変更したら「アプリ → 集計タブを再作成」を実行してください。',
       form: '入力フォーム',
+      formNote: '入力フォームのリンク。「アプリ → 入力フォームを作成／更新」を実行すると作成されます。',
+      notSet: '未設定',
+    },
+    lineSettings: {
+      headers: ['メンバー', 'LINE ID'],
+      lineIdNote:
+        'メンバーのLINEユーザーID（Uで始まる）。ここにIDがあるメンバーだけがLINEミニアプリを使え、' +
+        '名前が支払者になります。IDはミニアプリを開くと表示されます。',
+    },
+    line: {
+      title: '取引明細の入力',
+      amount: '金額',
+      category: 'カテゴリ',
+      account: '支払方法',
+      date: '日付',
+      memo: 'メモ',
+      none: '（なし）',
+      add: '追加',
+      adding: '追加中…',
+      added: '追加しました。',
+      thisMonth: '今月',
+      income: '収入',
+      spent: '支出',
+      saved: '貯蓄',
+      errors: {
+        auth: 'LINEのログインを確認できませんでした。ミニアプリを閉じて、開き直してください。',
+        notMember: 'まだこの家計簿のメンバーではありません。持ち主に、このIDをLINE設定タブのB列に入れてもらってください：',
+        invalid: '金額とカテゴリを確認してください。',
+        server: 'エラーが発生しました。もう一度お試しください。',
+      },
     },
     form: {
       title: '家計簿：取引明細の入力',

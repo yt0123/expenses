@@ -10,6 +10,7 @@ const CURRENCIES = {
   USD: { format: '[$$-409]#,##0.00', decimals: 2 },
 };
 const CURRENCY_CELL = 'C2'; // on the Settings tab, under its label in C1
+const FORM_URL_CELL = 'E2'; // on the Settings tab, under its label in E1; filled by setupForm
 const RECURRING_ROWS = 100; // rows of Recurring that get an Active checkbox
 const CATEGORY_LIST_COL = 'F'; // Categories: unique category names (auto), after a blank column
 
@@ -28,7 +29,8 @@ const RC = {
 const RC_COLS = 14;
 
 function buildSettings_(ctx, sh) {
-  const rows = [[ctx.m.settings.members]].concat(ctx.seed.members.map((name) => [name]));
+  const t = ctx.m.settings;
+  const rows = [[t.members]].concat(ctx.seed.members.map((name) => [name]));
   sh.getRange(1, 1, rows.length, 1).setValues(rows);
   styleHeader_(sh.getRange('A1'));
   sh.setColumnWidth(1, 160);
@@ -37,11 +39,17 @@ function buildSettings_(ctx, sh) {
 
   // Currency, defaulting to the language's currency.
   const label = sh.getRange('C1');
-  label.setValue(ctx.m.settings.currency).setNote(ctx.m.settings.currencyNote);
+  label.setValue(t.currency).setNote(t.currencyNote);
   styleHeader_(label);
   sh.getRange(CURRENCY_CELL)
     .setDataValidation(listOf_(Object.keys(CURRENCIES)))
     .setValue(ctx.defaults.currency);
+
+  // The entry form link, filled in by the menu; until then it says "not set".
+  const form = sh.getRange(FORM_URL_CELL);
+  styleHeader_(form.offset(-1, 0).setValue(t.form).setNote(t.formNote));
+  form.setValue(t.notSet);
+  sh.setColumnWidth(form.getColumn(), 320);
 }
 
 /** The book's currency (code, format, decimals), from Settings. */

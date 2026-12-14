@@ -1,4 +1,4 @@
-// Loads every src/*.gs file into one scope, the way Apps Script does, so the
+// Loads every .gs file under src/ into one scope, the way Apps Script does, so the
 // tests can call the parts that do not need Google services.
 
 const fs = require('node:fs');
@@ -14,12 +14,15 @@ const EXPORTED = [
   'FORM_ITEMS', 'categoryChoices_', 'entryFromForm_', 'parseAmount_',
   'parseCsv_', 'parseDate_', 'normalizeText_', 'guessMapping_', 'statementEntries_',
   'matchExisting_', 'jsonForHtml_',
+  'lineMemberFor_', 'apiEntry_', 'totalsByType_', 'ymdKey_', 'handleApi_', 'apiClients_',
 ];
 
 function loadGas() {
   const dir = path.join(__dirname, '..', 'src');
-  const source = fs.readdirSync(dir)
+  // Subfolders too (e.g. adapters/): clasp pushes them as "adapters/Line" into the same scope.
+  const source = fs.readdirSync(dir, { recursive: true })
     .filter((f) => f.endsWith('.gs'))
+    .sort()
     .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
     .join('\n');
   const context = vm.createContext({});

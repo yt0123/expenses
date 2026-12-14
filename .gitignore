@@ -3,3 +3,5 @@ node_modules/
 .clasp.json
 # Machine-specific npm settings (e.g. registry); kept local.
 .npmrc
+# The mini app's config: written by the Pages workflow from repository variables.
+line/miniapp/config.js

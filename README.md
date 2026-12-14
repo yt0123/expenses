@@ -47,14 +47,16 @@ own the book.
 Already have the spreadsheet? Copy `.clasp.json.example` to `.clasp.json` and
 fill in the script ID (*Apps Script → Project Settings*) instead of step 3.
 
-After changing code: `npm run push`, then reload the sheet. If you changed
-Monthly, Budget or Dashboard, run *App → Rebuild summary tabs*.
+After changing code: `npm run push`, then reload the sheet. If you changed a
+summary tab (Dashboard, Income, Savings, Budget, Monthly), run *App → Rebuild
+summary tabs*.
 
 ### Without clasp
 
 In *Extensions → Apps Script* of a blank spreadsheet, create one file per
 file in `gas/src/` (script files for `.gs`, an HTML file for
-`ImportDialog.html`) and paste each in, then run `setup`.
+`ImportDialog.html`; name the files in `gas/src/adapters/` as `adapters/Line` etc.) and paste
+each in, then run `setup`.
 
 `setup` adds three months of sample data, tagged `(sample)` / `(サンプル)`.
 Remove it with *App → Delete sample transactions*.
@@ -115,7 +117,8 @@ are not converted. To add a currency, add it to `CURRENCIES` in
 | Recurring | Templates for recurring items: fixed costs, savings transfers, salary | Yes |
 | Categories | Categories, subcategories, type (Expense / Savings / Income), monthly budget, savings target or expected income | Yes |
 | Accounts | Payment methods | Yes |
-| Settings | Members ("Paid by") and currency | Yes |
+| Settings | Members ("Paid by"), currency, entry form link | Yes |
+| LINE settings | Members' LINE IDs; added by *App → Set up LINE mini app…* | Yes |
 
 ## Fixed costs
 
@@ -160,31 +163,6 @@ as positive numbers. A regular salary goes in **Recurring**; the starter one is
 - The **Income** tab: expected vs received per subcategory, and whether this
   month's fixed income (e.g. salary) was posted and confirmed.
 
-## Adding transactions with a Google Form
-
-**App → Set up / update entry form** creates a Google Form in your Drive (the
-first time) and shows its link, which is also kept on the Settings tab (E2).
-Open the link on your phone and add it to your home screen. Each answer is
-added to Transactions right away, with Source = Form.
-
-- **Questions:** Amount (required), Category (required), Memo, Account, Paid
-  by, Date (blank = the day it was sent). Category is one list of
-  "Category / Subcategory" choices.
-- **Keep the choices current:** the dropdowns are copied from Categories,
-  Accounts and Settings → Members. Run the menu item again after editing them.
-  If an old choice comes in anyway, the row is still added with that text as
-  the category; fix it on Transactions.
-- **Who can answer:** anyone who has the link, without signing in. Share it
-  only with the people who use the book. If you ever need to, delete the Form in Drive and
-  run the menu item again to get a new link.
-- **Who runs it:** the answers are added by a trigger owned by the person
-  who ran the menu item, the same as the monthly trigger. Running it again
-  replaces that trigger.
-- **The Form keeps every answer** (Responses tab in the Form), so a row
-  deleted by mistake can be found again there.
-- If adding an answer fails (for example an amount that is not a number),
-  Google emails the trigger's owner; the answer stays in the Form.
-
 ## Importing card and bank statements (CSV / TSV)
 
 **App → Import CSV / TSV…** (on a computer; the Sheets mobile app does not show
@@ -219,6 +197,31 @@ Imported rows have a blank category to fill in on Transactions. Delete lines
 you do not want from the file before importing, e.g. card payments in a bank
 statement, since each purchase is already in the card statement.
 
+## Adding transactions with a Google Form
+
+**App → Set up / update entry form** creates a Google Form in your Drive (the
+first time) and shows its link, which is also kept on the Settings tab (E2).
+Open the link on your phone and add it to your home screen. Each answer is
+added to Transactions right away, with Source = Form.
+
+- **Questions:** Amount (required), Category (required), Memo, Account, Paid
+  by, Date (blank = the day it was sent). Category is one list of
+  "Category / Subcategory" choices.
+- **Keep the choices current:** the dropdowns are copied from Categories,
+  Accounts and Settings → Members. Run the menu item again after editing them.
+  If an old choice comes in anyway, the row is still added with that text as
+  the category; fix it on Transactions.
+- **Who can answer:** anyone who has the link, without signing in. Share it
+  only with the people who use the book. If you ever need to, delete the Form in Drive and
+  run the menu item again to get a new link.
+- **Who runs it:** the answers are added by a trigger owned by the person
+  who ran the menu item, the same as the monthly trigger. Running it again
+  replaces that trigger.
+- **The Form keeps every answer** (Responses tab in the Form), so a row
+  deleted by mistake can be found again there.
+- If adding an answer fails (for example an amount that is not a number),
+  Google emails the trigger's owner; the answer stays in the Form.
+
 ## Sharing with others (different Google accounts)
 
 - **Share one book:** *Share* the spreadsheet with each member's Google
@@ -231,6 +234,15 @@ statement, since each purchase is already in the card statement.
 
 ## Rebuilding
 
-*App → Rebuild summary tabs* recreates Dashboard, Budget and Monthly
-from scratch. Running `setup` again is safe too: data tabs are only created
+*App → Rebuild summary tabs* recreates Dashboard, Income, Savings, Budget
+and Monthly from scratch. Running `setup` again is safe too: data tabs are only created
 when missing, never overwritten.
+
+## Third-party apps
+
+Add transactions from apps outside Google. Each one talks to the script's web
+API (`gas/src/Api.gs`); its platform-specific code is in `gas/src/adapters/`.
+
+| App | How you use it | Set up |
+|---|---|---|
+| LINE | A mini app (form) inside LINE | [line/README.md](line/README.md) |

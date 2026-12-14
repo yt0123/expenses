@@ -12,8 +12,12 @@
 
 const SHEET_ORDER = [
   'dashboard', 'income', 'savings', 'budget', 'monthly', 'transactions',
-  'recurring', 'categories', 'accounts', 'settings',
+  'recurring', 'categories', 'accounts', 'settings', 'lineSettings',
 ];
+
+// Script property: the book's ID, saved by setup. Web app requests (Api.gs)
+// may have no active spreadsheet, so they open the book by this ID.
+const SPREADSHEET_ID_PROPERTY = 'spreadsheetId';
 
 // ---------------------------------------------------------------- menu
 
@@ -24,8 +28,9 @@ function onOpen() {
     .addItem(menu.post, 'postRecurringThisMonth')
     .addItem(menu.trigger, 'installMonthlyTrigger')
     .addSeparator()
-    .addItem(menu.form, 'setupForm')
     .addItem(menu.importCsv, 'showImportDialog')
+    .addItem(menu.line, 'setupLine')
+    .addItem(menu.form, 'setupForm')
     .addSeparator()
     .addItem(menu.setup, 'setup')
     .addItem(menu.rebuild, 'rebuildSummaries')
@@ -49,6 +54,7 @@ function setupIn_(requested) {
     throw new Error(ui.errors.otherLanguage(ui.languageNames[existing]));
   }
   const ctx = context_(ss, existing || requested);
+  PropertiesService.getScriptProperties().setProperty(SPREADSHEET_ID_PROPERTY, ss.getId());
   const createdTransactions = !ctx.sheet('transactions');
 
   // Order matters: later tabs' dropdowns and formulas point at earlier ones.
