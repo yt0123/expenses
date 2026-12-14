@@ -1,5 +1,5 @@
 {
   "scriptId": "<your script id>",
-  "rootDir": "src",
+  "rootDir": "gas/src",
   "parentId": ["<your spreadsheet id>"]
 }

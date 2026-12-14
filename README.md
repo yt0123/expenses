@@ -15,8 +15,8 @@ for the same install everywhere.
 
 ## Set up with clasp
 
-The code lives in `src/` and is pushed with
-[clasp](https://github.com/google/clasp). Use whichever Google account should
+The Apps Script code lives in `gas/src/` (tests in `gas/test/`) and is pushed
+with [clasp](https://github.com/google/clasp). Use whichever Google account should
 own the book.
 
 1. Turn on the Apps Script API for that account:
@@ -31,8 +31,8 @@ own the book.
    ```sh
    npm run create
    ```
-   `create` may overwrite `src/appsscript.json` with Google's default. If it
-   does, restore it with `git checkout -- src/appsscript.json`.
+   `create` may overwrite `gas/src/appsscript.json` with Google's default. If
+   it does, restore it with `git checkout -- gas/src/appsscript.json`.
 4. Push the code:
    ```sh
    npm run push
@@ -52,9 +52,9 @@ Monthly, Budget or Dashboard, run *App → Rebuild summary tabs*.
 
 ### Without clasp
 
-In *Extensions → Apps Script* of a blank spreadsheet, create one script file
-per file in `src/` (`Code`, `I18n`, `Sample`) and paste each in, then run
-`setup`.
+In *Extensions → Apps Script* of a blank spreadsheet, create one file per
+file in `gas/src/` (script files for `.gs`, an HTML file for
+`ImportDialog.html`) and paste each in, then run `setup`.
 
 `setup` adds three months of sample data, tagged `(sample)` / `(サンプル)`.
 Remove it with *App → Delete sample transactions*.
@@ -79,8 +79,8 @@ New books use **Noto Sans JP** (Japanese) or **Noto Sans** (English) as the
 theme font for all cells and charts. Change it any time in *Format → Theme*;
 setup only sets it when the book is created.
 
-To add a language, add a block to `MESSAGES` (`src/I18n.gs`) and to `SAMPLE`
-(`src/Sample.gs`) with the same keys, then run `npm test`.
+To add a language, add a block to `MESSAGES` (`gas/src/I18n.gs`) and to `SAMPLE`
+(`gas/src/Sample.gs`) with the same keys, then run `npm test`.
 
 ## Time zone
 
@@ -90,7 +90,7 @@ dates, and fixed costs' Start/End months are all worked out in it, and the
 monthly auto-posting runs at 6am in it. If you change it later, run
 *App → Install monthly auto-posting* again.
 
-The script project's own time zone (`timeZone` in `src/appsscript.json`) is
+The script project's own time zone (`timeZone` in `gas/src/appsscript.json`) is
 `UTC` and is not used for any dates.
 
 ## Currency (JPY / USD)
@@ -98,8 +98,9 @@ The script project's own time zone (`timeZone` in `src/appsscript.json`) is
 The currency defaults to the language: JPY (no decimals) for Japanese, USD
 (2 decimals) for English. Change it on the **Settings** tab, then run
 *App → Rebuild summary tabs*. Only the display format changes; amounts
-are not converted. To add a currency, add it to `CURRENCIES` in `src/DataTabs.gs`; each language's
-default is in `LANGUAGE_DEFAULTS` in `src/I18n.gs`.
+are not converted. To add a currency, add it to `CURRENCIES` in
+`gas/src/DataTabs.gs`; each language's default is in `LANGUAGE_DEFAULTS` in
+`gas/src/I18n.gs`.
 
 ## Tabs
 
