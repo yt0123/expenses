@@ -1,0 +1,358 @@
+/**
+ * All user-facing text, per language. Every language must have the same keys
+ * (checked by `npm test`).
+ *
+ * The menu, pop-ups and errors follow each person's Google display language
+ * (ctx.ui), so people sharing a book each see their own. Everything written
+ * into the sheet follows the book's language (ctx.m).
+ *
+ * A book has one language, chosen at setup: tab names, headers, dropdown
+ * values and starter data are all written in it. Formulas are built from
+ * these strings, so switching an existing book to another language is not
+ * supported.
+ */
+
+const MESSAGES = {
+  en: {
+    sheets: {
+      dashboard: 'Dashboard',
+      income: 'Income',
+      savings: 'Savings',
+      budget: 'Budget',
+      monthly: 'Monthly',
+      transactions: 'Transactions',
+      recurring: 'Recurring',
+      categories: 'Categories',
+      accounts: 'Accounts',
+      settings: 'Settings',
+    },
+    source: { manual: 'Manual', recurring: 'Recurring', import: 'Import' },
+    frequency: { monthly: 'Monthly', yearly: 'Yearly' },
+    amountType: { fixed: 'Fixed', variable: 'Variable' },
+    status: { notPosted: 'Not posted', unconfirmed: 'Unconfirmed', ok: 'OK' },
+    picker: {
+      thisMonth: 'This month',
+      thisYear: 'This year',
+      month: 'Month',
+      year: 'Year',
+      monthHint: '← pick a month',
+      yearHint: '← pick a year',
+    },
+    categoryType: { expense: 'Expense', savings: 'Savings', income: 'Income' },
+    menu: {
+      title: 'App',
+      post: 'Post recurring items for this month',
+      trigger: 'Install monthly auto-posting (1st, 6am)',
+      setup: 'Set up / repair tabs',
+      rebuild: 'Rebuild summary tabs',
+      deleteSamples: 'Delete sample transactions',
+    },
+    toast: {
+      title: 'App',
+      posted: (n) => `Posted ${n} recurring item(s).`,
+      trigger: 'Recurring items will be posted on the 1st of every month.',
+      deleted: (n) => `Deleted ${n} sample row(s).`,
+    },
+    errors: {
+      otherLanguage: (bookLanguage) =>
+        `This book is set up in ${bookLanguage}. Switching languages is not supported.`,
+    },
+    languageNames: { en: 'English', ja: 'Japanese' },
+    settings: {
+      members: 'Members',
+      currency: 'Currency',
+      currencyNote:
+        'Changes how amounts are shown; amounts are not converted. ' +
+        'After changing it, run App → Rebuild summary tabs.',
+    },
+    accounts: { headers: ['Account', 'Type', 'Note'] },
+    categories: {
+      headers: ['Category', 'Subcategory', 'Monthly budget / target', 'Type'],
+      list: 'Category list (auto)',
+      budgetNote:
+        'Expense rows: budget for spending you control (non-recurring). ' +
+        'Fixed costs come from the Recurring tab, so leave them at 0. ' +
+        'Savings rows: how much you aim to put aside each month. ' +
+        'Income rows: the income you expect each month.',
+      typeNote:
+        'Savings: money put aside (deposits, investments). Income: money coming in ' +
+        '(salary, bonus). Neither counts as spending; both are shown separately. ' +
+        'Blank counts as Expense. Use one type per category.',
+    },
+    recurring: {
+      headers: [
+        'ID', 'Name', 'Amount', 'Category', 'Subcategory', 'Account', 'Paid by',
+        'Day', 'Frequency', 'Month (yearly)', 'Start', 'End', 'Amount type', 'Active',
+      ],
+      notes: {
+        id: 'Leave blank for new rows: an ID is assigned when costs are posted.',
+        day: 'Day of the month it is charged. 31 means the last day of the month.',
+        month: 'Only for Yearly: the month (1-12) it is charged.',
+        amountType:
+          'Variable: the amount changes every month (electricity, gas). ' +
+          'It is posted as an estimate with Confirmed unticked until you enter the real bill.',
+        active: 'Untick to stop posting. Rows already posted are kept.',
+      },
+    },
+    transactions: {
+      headers: [
+        'Date', 'Amount', 'Category', 'Subcategory', 'Account', 'Paid by',
+        'Shop / Memo', 'Source', 'Recurring ID', 'Confirmed',
+      ],
+      month: 'Month',
+      kind: 'Type',
+      notes: {
+        source: 'Blank counts as Manual.',
+        confirmed: 'Only for recurring rows. Unticked = estimate; tick it once the real amount is in.',
+      },
+    },
+    monthly: {
+      headers: ['Month', 'Income', 'Expenses', 'Fixed', 'Variable', 'Fixed %', 'Savings', 'Left over'],
+      total: 'Total',
+    },
+    budget: {
+      setAside: 'Monthly set-aside (yearly costs)',
+      fixedTitle: 'Fixed costs',
+      fixedHeaders: ['Name', 'Due day', 'Expected', 'Posted', 'Status'],
+      nothingDue: 'Nothing due this month',
+      variableTitle: 'Variable costs',
+      variableHeaders: ['Category', 'Budget', 'Actual', 'Remaining', '% used'],
+    },
+    income: {
+      byCategoryTitle: 'Income (by subcategory)',
+      byCategoryHeaders: ['Category', 'Subcategory', 'Expected', 'Received', '% received'],
+      recurringTitle: 'Fixed income',
+      recurringHeaders: ['Name', 'Due day', 'Expected', 'Received', 'Status'],
+      nothingDue: 'No fixed income this month',
+    },
+    savings: {
+      byCategoryTitle: 'Savings (by subcategory)',
+      byCategoryHeaders: ['Category', 'Subcategory', 'Target', 'Saved', '% of target'],
+      recurringTitle: 'Recurring savings',
+      recurringHeaders: ['Name', 'Due day', 'Expected', 'Posted', 'Status'],
+      nothingDue: 'No recurring savings this month',
+    },
+    dashboard: {
+      kpis: {
+        income: 'Income',
+        spent: 'Total spent',
+        fixed: 'Fixed (recurring)',
+        variable: 'Variable',
+        fixedRatio: 'Fixed-cost ratio',
+        budget: 'Budget (variable)',
+        budgetRemaining: 'Budget remaining (variable)',
+        saved: 'Saved',
+        savingsRate: 'Savings rate',
+        leftOver: 'Left over (income − spent − saved)',
+        setAside: 'Monthly set-aside (yearly costs)',
+        unconfirmed: 'Unconfirmed transactions (all months)',
+      },
+      categoryHeaders: ['Category', 'Spent'],
+      categoryExpenseChartTitle: 'Expense breakdown by category (selected month)',
+      incomeChartTitle: 'Income vs. expenses (income, expenses, savings)',
+      fixedAndVariableChartTitle: 'Expense breakdown (fixed, variable)',
+    },
+  },
+
+  ja: {
+    sheets: {
+      dashboard: 'ダッシュボード',
+      income: '収入',
+      savings: '貯蓄',
+      budget: '予算',
+      monthly: '月別',
+      transactions: '取引明細',
+      recurring: '定期',
+      categories: 'カテゴリ',
+      accounts: '支払方法',
+      settings: '設定',
+    },
+    source: { manual: '手入力', recurring: '定期', import: '取込' },
+    frequency: { monthly: '毎月', yearly: '毎年' },
+    amountType: { fixed: '定額', variable: '変動' },
+    status: { notPosted: '未計上', unconfirmed: '未確定', ok: '確定' },
+    picker: {
+      thisMonth: '今月',
+      thisYear: '今年',
+      month: '月',
+      year: '年',
+      monthHint: '← 月を選べます',
+      yearHint: '← 年を選べます',
+    },
+    categoryType: { expense: '支出', savings: '貯蓄', income: '収入' },
+    menu: {
+      title: 'アプリ',
+      post: '今月の定期項目を計上',
+      trigger: '毎月の自動計上を設定（1日 6時）',
+      setup: 'セットアップ／修復',
+      rebuild: '集計タブを再作成',
+      deleteSamples: 'サンプル取引を削除',
+    },
+    toast: {
+      title: 'アプリ',
+      posted: (n) => `定期項目を${n}件計上しました。`,
+      trigger: '毎月1日に定期項目を自動で計上します。',
+      deleted: (n) => `サンプル取引を${n}件削除しました。`,
+    },
+    errors: {
+      otherLanguage: (bookLanguage) =>
+        `この家計簿は${bookLanguage}で作成されています。言語の切り替えには対応していません。`,
+    },
+    languageNames: { en: '英語', ja: '日本語' },
+    settings: {
+      members: 'メンバー',
+      currency: '通貨',
+      currencyNote:
+        '金額の表示形式だけが変わり、金額は換算されません。' +
+        '変更したら「アプリ → 集計タブを再作成」を実行してください。',
+    },
+    accounts: { headers: ['支払方法', '種類', 'メモ'] },
+    categories: {
+      headers: ['カテゴリ', 'サブカテゴリ', '月予算・目標額', '種類'],
+      list: 'カテゴリ一覧（自動）',
+      budgetNote:
+        '支出の行：自分で調整できる支出（固定費以外）の予算です。' +
+        '固定費は「定期」タブから計上されるので0のままにしてください。' +
+        '貯蓄の行：毎月貯めたい目標額です。' +
+        '収入の行：毎月の見込み収入です。',
+      typeNote:
+        '貯蓄：預金や投資など、取っておくお金。収入：給与や賞与など、入ってくるお金。' +
+        'どちらも支出には含めず、別に集計します。' +
+        '空欄は「支出」として扱います。1つのカテゴリには1つの種類を使ってください。',
+    },
+    recurring: {
+      headers: [
+        'ID', '名前', '金額', 'カテゴリ', 'サブカテゴリ', '支払方法', '支払者',
+        '引落日', '頻度', '月（年払い）', '開始日', '終了日', '金額タイプ', '有効',
+      ],
+      notes: {
+        id: '新しい行は空欄のままで大丈夫です。計上時にIDが振られます。',
+        day: '毎月の引落日。31は月末を意味します。',
+        month: '「毎年」のときだけ：引き落とされる月（1〜12）。',
+        amountType:
+          '変動：毎月金額が変わるもの（電気・ガスなど）。' +
+          '見込み額で計上され、実際の請求額を入れるまで「確定」はオフのままです。',
+        active: 'オフにすると計上を止めます。計上済みの行は残ります。',
+      },
+    },
+    transactions: {
+      headers: [
+        '日付', '金額', 'カテゴリ', 'サブカテゴリ', '支払方法', '支払者',
+        '店名・メモ', '入力元', '定期ID', '確定',
+      ],
+      month: '月',
+      kind: '種類',
+      notes: {
+        source: '空欄は「手入力」として扱います。',
+        confirmed: '定期の行のみ。オフ＝見込み額。実際の金額を入れたらオンにしてください。',
+      },
+    },
+    monthly: {
+      headers: ['月', '収入', '支出', '固定費', '変動費', '固定費率', '貯蓄', '収支'],
+      total: '合計',
+    },
+    budget: {
+      setAside: '月次積立額（年払い）',
+      fixedTitle: '固定費',
+      fixedHeaders: ['名前', '引落日', '見込み', '計上済み', '状態'],
+      nothingDue: '今月の固定費はありません',
+      variableTitle: '変動費',
+      variableHeaders: ['カテゴリ', '予算', '実績', '残り', '消化率'],
+    },
+    income: {
+      byCategoryTitle: '収入（サブカテゴリ別）',
+      byCategoryHeaders: ['カテゴリ', 'サブカテゴリ', '見込み', '入金済み', '入金率'],
+      recurringTitle: '定期収入',
+      recurringHeaders: ['名前', '入金日', '見込み', '入金済み', '状態'],
+      nothingDue: '今月の定期収入はありません',
+    },
+    savings: {
+      byCategoryTitle: '貯蓄（サブカテゴリ別）',
+      byCategoryHeaders: ['カテゴリ', 'サブカテゴリ', '目標', '貯蓄額', '達成率'],
+      recurringTitle: '定期貯蓄',
+      recurringHeaders: ['名前', '引落日', '見込み', '計上済み', '状態'],
+      nothingDue: '今月の定期貯蓄はありません',
+    },
+    dashboard: {
+      kpis: {
+        income: '収入',
+        spent: '支出合計',
+        fixed: '固定費',
+        variable: '変動費',
+        fixedRatio: '固定費率',
+        budget: '予算（変動費）',
+        budgetRemaining: '予算残額（変動費）',
+        saved: '貯蓄額',
+        savingsRate: '貯蓄率',
+        leftOver: '収支（収入 − 支出 − 貯蓄）',
+        setAside: '月次積立額（年払い）',
+        unconfirmed: '未確定の取引明細（全期間）',
+      },
+      categoryHeaders: ['カテゴリ', '支出'],
+      categoryExpenseChartTitle: 'カテゴリ別支出内訳（選択月）',
+      incomeChartTitle: '収支バランス（収入・支出・貯蓄）',
+      fixedAndVariableChartTitle: '支出内訳（固定費・変動費）',
+    },
+  },
+};
+
+const DEFAULT_LANG = 'en';
+
+/**
+ * Per-language book settings (not text). A new book starts with these; the
+ * currency can be changed later on Settings, the font in Format → Theme.
+ */
+const LANGUAGE_DEFAULTS = {
+  en: { currency: 'USD', font: 'Noto Sans' },
+  ja: { currency: 'JPY', font: 'Noto Sans JP' },
+};
+
+/** The language of an existing book (from its tab names), or null if not set up yet. */
+function existingLang_(ss) {
+  return Object.keys(MESSAGES).find((lang) =>
+    ss.getSheetByName(MESSAGES[lang].sheets.transactions)) || null;
+}
+
+/** The language for a new book, from File → Settings → Locale. */
+function localeLang_(ss) {
+  return langOf_(ss.getSpreadsheetLocale()) || DEFAULT_LANG;
+}
+
+/** The current person's Google display language, or `fallback` if unsupported. */
+function userLang_(fallback) {
+  let locale = '';
+  try {
+    locale = Session.getActiveUserLocale();
+  } catch (e) {
+    // Not available in some contexts (e.g. some triggers): use the book's language.
+  }
+  return langOf_(locale) || fallback;
+}
+
+/** A supported language for a locale such as 'ja' or 'en_US', or null. */
+function langOf_(locale) {
+  const lower = String(locale || '').toLowerCase();
+  return Object.keys(MESSAGES).find((lang) => lower.startsWith(lang)) || null;
+}
+
+/** Everything a function needs to work on the book in its language. */
+function context_(ss, lang) {
+  lang = lang || existingLang_(ss) || localeLang_(ss);
+  const m = MESSAGES[lang];
+  return {
+    ss,
+    lang,
+    /** Text written into the sheet: the book's language. */
+    m,
+    /** Menu, pop-ups and errors: the current person's display language. */
+    ui: MESSAGES[userLang_(lang)],
+    /** Currency and font a new book starts with. */
+    defaults: LANGUAGE_DEFAULTS[lang],
+    seed: SAMPLE[lang],
+    /** The spreadsheet's time zone (File → Settings); all dates are worked out in it. */
+    tz: ss.getSpreadsheetTimeZone(),
+    sheet: (key) => ss.getSheetByName(m.sheets[key]),
+    /** `'Tab name'!` for use in formulas (quoted, so any name works). */
+    ref: (key) => `'${m.sheets[key].replace(/'/g, "''")}'!`,
+  };
+}

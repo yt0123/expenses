@@ -1,0 +1,19 @@
+{
+  "name": "my-expenses",
+  "private": true,
+  "description": "Household expense book on Google Sheets, deployed with clasp",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "login": "clasp login",
+    "create": "clasp create-script --type sheets --title \"My Expenses\" --rootDir src",
+    "push": "clasp push",
+    "open:sheet": "clasp open-container",
+    "open:script": "clasp open-script"
+  },
+  "devDependencies": {
+    "@google/clasp": "3.4.1"
+  }
+}

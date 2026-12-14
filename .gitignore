@@ -1,0 +1,5 @@
+node_modules/
+# Points at one person's script; each Google account has its own.
+.clasp.json
+# Machine-specific npm settings (e.g. registry); kept local.
+.npmrc
