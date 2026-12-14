@@ -31,9 +31,7 @@ function installMonthlyTrigger() {
  */
 function postRecurringForMonth_(ctx, year, month, opts) {
   opts = opts || {};
-  const lock = LockService.getDocumentLock();
-  lock.waitLock(30000);
-  try {
+  return withScriptLock_(() => {
     const key = monthKeyOf_(year, month);
     const items = readRecurring_(ctx);
     const tx = ctx.sheet('transactions');
@@ -67,9 +65,7 @@ function postRecurringForMonth_(ctx, year, month, opts) {
         };
       });
     return appendTransactions_(ctx, entries);
-  } finally {
-    lock.releaseLock();
-  }
+  });
 }
 
 /**

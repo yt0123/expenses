@@ -1,6 +1,6 @@
 /**
- * The one way rows get into Transactions. Recurring posting and the sample
- * data use it now; the Google Form and the LINE bot will too.
+ * The one way rows get into Transactions. Recurring posting, the sample
+ * data and the Google Form use it; the LINE bot will too.
  *
  * An entry is a plain object:
  *   { date, amount, category, subcategory, account, paidBy, memo,
@@ -14,7 +14,8 @@
 
 /**
  * Appends entries to Transactions and returns how many were written.
- * The caller holds the document lock when others may write at the same time.
+ * Call it inside withScriptLock_ when others may write at the same time
+ * (a Form answer arriving while recurring items are posted).
  */
 function appendTransactions_(ctx, entries) {
   if (entries.length === 0) return 0;

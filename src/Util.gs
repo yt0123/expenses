@@ -3,6 +3,21 @@
  * sheet formatting.
  */
 
+/**
+ * Runs `fn` while holding the script lock, so two runs (a Form answer and
+ * the monthly posting, say) never append to Transactions at the same time.
+ * Not re-entrant: do not call it from inside `fn`.
+ */
+function withScriptLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /** The key of `labels` whose value is `label`, e.g. ('毎月' → 'monthly'). */
 function codeOf_(labels, label) {
   return Object.keys(labels).find((code) => labels[code] === label) || null;

@@ -106,6 +106,7 @@ default is in `LANGUAGE_DEFAULTS` in `src/I18n.gs`.
 | `src/DataTabs.gs` | Builds the tabs you type into (Settings, Accounts, Categories, Recurring, Transactions), their column layouts and the currencies |
 | `src/Summaries.gs` | Builds the formula-only tabs (Monthly, Income, Savings, Budget, Dashboard) |
 | `src/Recurring.gs` | Posts recurring items to Transactions, the monthly trigger |
+| `src/Form.gs` | The entry Form: creating it, keeping its dropdowns current, adding each answer to Transactions |
 | `src/Transactions.gs` | The one way rows are added to Transactions (`appendTransactions_`), used by recurring posting and the sample data |
 | `src/Util.gs` | Date, money, label and column helpers |
 | `src/I18n.gs` | Every user-facing string, plus each language's default currency and font (`LANGUAGE_DEFAULTS`) |
@@ -176,6 +177,31 @@ as positive numbers. A regular salary goes in **Recurring**; the starter one is
   The same figures for the selected month's whole year are under the monthly ones. Monthly: *Income* and *Left over* columns.
 - The **Income** tab: expected vs received per subcategory, and whether this
   month's fixed income (e.g. salary) was posted and confirmed.
+
+## Adding transactions from a phone (Google Form)
+
+**App → Set up / update entry form** creates a Google Form in your Drive (the
+first time) and shows its link, which is also kept on the Settings tab (E2).
+Open the link on your phone and add it to your home screen. Each answer is
+added to Transactions right away, with Source = Form.
+
+- **Questions:** Amount (required), Category (required), Memo, Account, Paid
+  by, Date (blank = the day it was sent). Category is one list of
+  "Category / Subcategory" choices.
+- **Keep the choices current:** the dropdowns are copied from Categories,
+  Accounts and Settings → Members. Run the menu item again after editing them.
+  If an old choice comes in anyway, the row is still added with that text as
+  the category; fix it on Transactions.
+- **Who can answer:** anyone who has the link, without signing in. Share it
+  only with your household. If you ever need to, delete the Form in Drive and
+  run the menu item again to get a new link.
+- **Who runs it:** the answers are added by a trigger owned by the person
+  who ran the menu item, the same as the monthly trigger. Running it again
+  replaces that trigger.
+- **The Form keeps every answer** (Responses tab in the Form), so a row
+  deleted by mistake can be found again there.
+- If adding an answer fails (for example an amount that is not a number),
+  Google emails the trigger's owner; the answer stays in the Form.
 
 ## Sharing with your household (different Google accounts)
 

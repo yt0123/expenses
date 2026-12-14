@@ -26,7 +26,7 @@ const MESSAGES = {
       accounts: 'Accounts',
       settings: 'Settings',
     },
-    source: { manual: 'Manual', recurring: 'Recurring', import: 'Import' },
+    source: { manual: 'Manual', recurring: 'Recurring', import: 'Import', form: 'Form' },
     frequency: { monthly: 'Monthly', yearly: 'Yearly' },
     amountType: { fixed: 'Fixed', variable: 'Variable' },
     status: { notPosted: 'Not posted', unconfirmed: 'Unconfirmed', ok: 'OK' },
@@ -45,6 +45,7 @@ const MESSAGES = {
       trigger: 'Install monthly auto-posting (1st, 6am)',
       setup: 'Set up / repair tabs',
       rebuild: 'Rebuild summary tabs',
+      form: 'Set up / update entry form',
       deleteSamples: 'Delete sample transactions',
     },
     toast: {
@@ -52,6 +53,9 @@ const MESSAGES = {
       posted: (n) => `Posted ${n} recurring item(s).`,
       trigger: 'Recurring items will be posted on the 1st of every month.',
       deleted: (n) => `Deleted ${n} sample row(s).`,
+      formReady: (url) =>
+        `The entry form is ready, and its dropdowns match your tabs. Open it on your phone:\n\n${url}\n\n` +
+        'The link is also on the Settings tab. Run this again after editing Categories, Accounts or Members.',
     },
     errors: {
       otherLanguage: (bookLanguage) =>
@@ -64,6 +68,19 @@ const MESSAGES = {
       currencyNote:
         'Changes how amounts are shown; amounts are not converted. ' +
         'After changing it, run App → Rebuild summary tabs.',
+      form: 'Entry form',
+    },
+    form: {
+      title: 'My Expenses: add a transaction',
+      description: 'Each answer is added to the Transactions tab.',
+      amount: 'Amount',
+      category: 'Category',
+      memo: 'Memo',
+      account: 'Account',
+      paidBy: 'Paid by',
+      date: 'Date',
+      dateHelp: 'Leave blank for today.',
+      thanks: 'Added. Thank you!',
     },
     accounts: { headers: ['Account', 'Type', 'Note'] },
     categories: {
@@ -167,7 +184,7 @@ const MESSAGES = {
       accounts: '支払方法',
       settings: '設定',
     },
-    source: { manual: '手入力', recurring: '定期', import: '取込' },
+    source: { manual: '手入力', recurring: '定期', import: '取込', form: 'フォーム' },
     frequency: { monthly: '毎月', yearly: '毎年' },
     amountType: { fixed: '定額', variable: '変動' },
     status: { notPosted: '未計上', unconfirmed: '未確定', ok: '確定' },
@@ -186,6 +203,7 @@ const MESSAGES = {
       trigger: '毎月の自動計上を設定（1日 6時）',
       setup: 'セットアップ／修復',
       rebuild: '集計タブを再作成',
+      form: '入力フォームを作成／更新',
       deleteSamples: 'サンプル取引を削除',
     },
     toast: {
@@ -193,6 +211,9 @@ const MESSAGES = {
       posted: (n) => `定期項目を${n}件計上しました。`,
       trigger: '毎月1日に定期項目を自動で計上します。',
       deleted: (n) => `サンプル取引を${n}件削除しました。`,
+      formReady: (url) =>
+        `入力フォームを更新しました。選択肢はタブの内容と同じです。スマートフォンで開いてください：\n\n${url}\n\n` +
+        'リンクは設定タブにもあります。カテゴリ・支払方法・メンバーを編集したら、もう一度実行してください。',
     },
     errors: {
       otherLanguage: (bookLanguage) =>
@@ -205,6 +226,19 @@ const MESSAGES = {
       currencyNote:
         '金額の表示形式だけが変わり、金額は換算されません。' +
         '変更したら「アプリ → 集計タブを再作成」を実行してください。',
+      form: '入力フォーム',
+    },
+    form: {
+      title: '家計簿：取引明細の入力',
+      description: '回答は取引明細タブに追加されます。',
+      amount: '金額',
+      category: 'カテゴリ',
+      memo: 'メモ',
+      account: '支払方法',
+      paidBy: '支払者',
+      date: '日付',
+      dateHelp: '空欄の場合は今日の日付になります。',
+      thanks: '追加しました。',
     },
     accounts: { headers: ['支払方法', '種類', 'メモ'] },
     categories: {

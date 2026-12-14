@@ -24,6 +24,8 @@ function onOpen() {
     .addItem(menu.post, 'postRecurringThisMonth')
     .addItem(menu.trigger, 'installMonthlyTrigger')
     .addSeparator()
+    .addItem(menu.form, 'setupForm')
+    .addSeparator()
     .addItem(menu.setup, 'setup')
     .addItem(menu.rebuild, 'rebuildSummaries')
     .addItem(menu.deleteSamples, 'deleteSampleTransactions')
