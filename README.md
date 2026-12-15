@@ -54,8 +54,8 @@ summary tabs*.
 ### Without clasp
 
 In *Extensions → Apps Script* of a blank spreadsheet, create one file per
-file in `gas/src/` (script files for `.gs`, an HTML file for
-`ImportDialog.html`; name the files in `gas/src/adapters/` as `adapters/Line` etc.) and paste
+file in `gas/src/` (script files for `.gs`, HTML files for
+the ones in `gas/src/html/`; name files in subfolders with the folder, e.g. `adapters/Line`, `html/ImportDialog`) and paste
 each in, then run `setup`.
 
 `setup` adds three months of sample data, tagged `(sample)` / `(サンプル)`.
@@ -196,6 +196,30 @@ its estimate, so it is imported as well: delete one of the two.
 Imported rows have a blank category to fill in on Transactions. Delete lines
 you do not want from the file before importing, e.g. card payments in a bank
 statement, since each purchase is already in the card statement.
+
+## Importing receipts
+
+**App → Import receipts…** reads photos or PDFs of receipts with Google's
+Gemini API and adds one row per receipt (date, total, shop as the memo).
+
+1. The first time, it asks for a **Gemini API key**: create one in
+   [Google AI Studio](https://aistudio.google.com/apikey) (the free tier is
+   enough). It is kept in the script property `geminiApiKey`; to change it,
+   edit it in *Extensions → Apps Script → Project Settings → Script
+   Properties*.
+2. Pick the **Account** and optionally **Paid by**, then one or more
+   receipts. Photos are shrunk before they are sent; PDFs and HEIC photos
+   (iPhone) are sent as they are, up to 10 MB each.
+3. Check each row: the date, amount and shop can be edited, and pick a
+   category.
+   A row is marked when Transactions already has the same date and amount for
+   that account. Untick what you do not want, then **Import**. Rows get
+   Source = Receipt.
+
+The files are sent to the Gemini API to be read and are not saved anywhere.
+On the free tier, Google may use what is sent to improve its products. The
+model is `gemini-flash-lite-latest`, which is quick; if it misreads your
+receipts, set the script property `geminiModel` to `gemini-flash-latest`.
 
 ## Adding transactions with a Google Form
 

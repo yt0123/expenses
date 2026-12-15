@@ -50,3 +50,17 @@ test('every language names every language', () => {
     assert.deepEqual(Object.keys(gas.MESSAGES[lang].languageNames).sort(), [...LANGS].sort(), lang);
   });
 });
+
+test('texts the dialogs use are plain values, since functions do not survive JSON', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dialogs = { ImportDialog: 'import', ReceiptDialog: 'receipt' };
+  Object.entries(dialogs).forEach(([file, group]) => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'html', `${file}.html`), 'utf8');
+    const keys = new Set([...html.matchAll(/\bT\.(\w+)|data-text="(\w+)"/g)].map((m) => m[1] || m[2]));
+    LANGS.forEach((lang) => keys.forEach((key) => {
+      const value = gas.MESSAGES[lang][group][key];
+      assert.ok(value !== undefined && typeof value !== 'function', `${lang}.${group}.${key} in ${file}.html`);
+    }));
+  });
+});

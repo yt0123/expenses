@@ -29,6 +29,7 @@ function onOpen() {
     .addItem(menu.trigger, 'installMonthlyTrigger')
     .addSeparator()
     .addItem(menu.importCsv, 'showImportDialog')
+    .addItem(menu.receipt, 'showReceiptDialog')
     .addItem(menu.line, 'setupLine')
     .addItem(menu.form, 'setupForm')
     .addSeparator()

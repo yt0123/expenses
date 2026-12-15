@@ -1,7 +1,7 @@
 /**
  * Importing card and bank statements (CSV or TSV) into Transactions.
  *
- * App → Import CSV… opens ImportDialog.html. The browser reads the file
+ * App → Import CSV… opens html/ImportDialog.html. The browser reads the file
  * (UTF-8 only) and sends its text here: importPreview shows what
  * would happen, importCsv adds the rows. Every row gets the account and
  * paid-by picked in the dialog, Source = Import, and no category (fill it in
@@ -29,8 +29,8 @@ const IMPORT_HEADER_WORDS = {
 
 function showImportDialog() {
   const ctx = context_(SpreadsheetApp.getActive());
-  const template = HtmlService.createTemplateFromFile('ImportDialog');
-  template.data = jsonForHtml_({
+  const template = HtmlService.createTemplateFromFile('html/ImportDialog');
+  template.data = dialogData_(ctx, {
     text: ctx.ui.import,
     accounts: readRows_(ctx.sheet('accounts'), 1).map(([account]) => String(account)),
     members: readRows_(ctx.sheet('settings'), 1).map(([member]) => String(member)),
@@ -41,11 +41,12 @@ function showImportDialog() {
 
 /**
  * Called by the dialog: what importing `text` would do. `options` is
- * { account, paidBy, mapping }; without a mapping, the account's saved one
- * or a guess from the file's header row is used.
+ * { account, paidBy, mapping, user }; without a mapping, the account's saved
+ * one or a guess from the file's header row is used.
  */
 function importPreview(text, options) {
   const ctx = context_(SpreadsheetApp.getActive());
+  checkDialogAccount_(ctx, options.user);
   const rows = parseCsv_(text);
   const mapping = options.mapping || savedMappings_()[options.account] || guessMapping_(rows);
   const plan = planImport_(ctx, rows, mapping, options.account);
@@ -67,6 +68,7 @@ function importPreview(text, options) {
 /** Called by the dialog: adds the rows and remembers the mapping for the account. */
 function importCsv(text, options) {
   const ctx = context_(SpreadsheetApp.getActive());
+  checkDialogAccount_(ctx, options.user);
   const rows = parseCsv_(text);
   const added = withScriptLock_(() => {
     const plan = planImport_(ctx, rows, options.mapping, options.account);
@@ -120,6 +122,29 @@ function existingForImport_(ctx, account) {
       amount: Number(row[TX.AMOUNT - 1]),
       recurring: row[TX.SOURCE - 1] === ctx.m.source.recurring,
     }));
+}
+
+/**
+ * A dialog template's data as JSON: `data`, the account that opens the dialog
+ * (sent back with every call, see checkDialogAccount_) and the message for
+ * when a call comes from another account.
+ */
+function dialogData_(ctx, data) {
+  const user = Session.getEffectiveUser().getEmail();
+  return jsonForHtml_(Object.assign({ user, accountError: ctx.ui.errors.otherAccount(user) }, data));
+}
+
+/**
+ * With several Google accounts signed in, the browser may send a dialog's
+ * calls as another account than the one that opened it (a Google bug). If
+ * that account can open the book, the call runs as it: stop it here. If not,
+ * the call fails before reaching the script with PERMISSION_DENIED, which the
+ * dialog shows as the same message.
+ */
+function checkDialogAccount_(ctx, opener) {
+  if (opener !== Session.getEffectiveUser().getEmail()) {
+    throw new Error(ctx.ui.errors.otherAccount(opener));
+  }
 }
 
 /** JSON for a <script> block in an HtmlService template (no closing tags). */

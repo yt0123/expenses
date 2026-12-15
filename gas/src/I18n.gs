@@ -27,7 +27,7 @@ const MESSAGES = {
       settings: 'Settings',
       lineSettings: 'LINE settings',
     },
-    source: { manual: 'Manual', recurring: 'Recurring', import: 'Import', form: 'Form', line: 'LINE' },
+    source: { manual: 'Manual', recurring: 'Recurring', import: 'Import', form: 'Form', line: 'LINE', receipt: 'Receipt' },
     frequency: { monthly: 'Monthly', yearly: 'Yearly' },
     amountType: { fixed: 'Fixed', variable: 'Variable' },
     status: { notPosted: 'Not posted', unconfirmed: 'Unconfirmed', ok: 'OK' },
@@ -47,6 +47,7 @@ const MESSAGES = {
       setup: 'Set up / repair tabs',
       rebuild: 'Rebuild summary tabs',
       importCsv: 'Import CSV / TSV…',
+      receipt: 'Import receipts…',
       line: 'Set up LINE mini app…',
       form: 'Set up / update entry form',
       deleteSamples: 'Delete sample transactions',
@@ -63,6 +64,10 @@ const MESSAGES = {
     errors: {
       otherLanguage: (bookLanguage) =>
         `Already set up in ${bookLanguage}. Languages cannot be switched.`,
+      otherAccount: (email) =>
+        `The browser used a Google account other than ${email || 'this one'}. ` +
+        'Sign out of your other Google accounts, or open the sheet in a browser profile ' +
+        `signed in to ${email || 'this account'} only, then try again.`,
     },
     import: {
       title: 'Import CSV / TSV',
@@ -88,6 +93,27 @@ const MESSAGES = {
         `${c.recurring} match posted recurring items · ` +
         `${c.skipped} lines without a date or amount`,
       done: (n) => `Imported ${n} row(s).`,
+    },
+    receipt: {
+      title: 'Import receipts',
+      keyPrompt:
+        'Paste a Gemini API key (Google AI Studio → Get API key).',
+      file: 'Receipt photos or PDFs',
+      account: 'Account (for every row)',
+      paidBy: 'Paid by (for every row)',
+      none: '(none)',
+      pickFile: 'Pick one or more receipts. Each becomes one row.',
+      privacy: 'Files are sent to Google’s Gemini API to be read, and are not kept.',
+      reading: 'Reading…',
+      check: 'Check the rows, then import the ticked ones.',
+      working: 'Working…',
+      headers: ['', 'Date', 'Amount', 'Shop / Memo', 'Category', 'File'],
+      duplicate: 'Same date and amount already in Transactions',
+      unreadable: 'Could not be read; enter it by hand',
+      tooLarge: 'The file is over 10 MB.',
+      importButton: 'Import',
+      cancel: 'Cancel',
+      done: (n) => `Imported ${n} receipt(s).`,
     },
     lineSetup: {
       title: 'LINE mini app',
@@ -252,7 +278,7 @@ const MESSAGES = {
       settings: '設定',
       lineSettings: 'LINE設定',
     },
-    source: { manual: '手動入力', recurring: '定期', import: 'インポート', form: 'フォーム', line: 'LINE' },
+    source: { manual: '手動入力', recurring: '定期', import: 'インポート', form: 'フォーム', line: 'LINE', receipt: 'レシート' },
     frequency: { monthly: '毎月', yearly: '毎年' },
     amountType: { fixed: '定額', variable: '変動' },
     status: { notPosted: '未計上', unconfirmed: '未確定', ok: '確定' },
@@ -272,6 +298,7 @@ const MESSAGES = {
       setup: 'セットアップ／修復',
       rebuild: '集計タブを再作成',
       importCsv: 'CSV・TSVを取り込み…',
+      receipt: 'レシートを取り込み…',
       line: 'LINEミニアプリを設定…',
       form: '入力フォームを作成／更新',
       deleteSamples: 'サンプル取引を削除',
@@ -288,6 +315,10 @@ const MESSAGES = {
     errors: {
       otherLanguage: (bookLanguage) =>
         `${bookLanguage}で作成済みです。言語の切り替えはできません。`,
+      otherAccount: (email) =>
+        `ブラウザが${email || 'このアカウント'}以外のGoogleアカウントを使用しました。` +
+        `他のアカウントからログアウトするか、${email || 'このアカウント'}だけでログインした` +
+        'ブラウザのプロファイルでシートを開き、もう一度お試しください。',
     },
     import: {
       title: 'CSV・TSVインポート',
@@ -311,6 +342,27 @@ const MESSAGES = {
       summary: (c) =>
         `追加 ${c.add}件・インポート済み ${c.duplicates}件・定期と一致 ${c.recurring}件・` +
         `日付や金額のない行 ${c.skipped}件`,
+      done: (n) => `${n}件を取り込みました。`,
+    },
+    receipt: {
+      title: 'レシートの取り込み',
+      keyPrompt:
+        'Gemini APIキーを貼り付けてください（Google AI Studio → Get API key）。',
+      file: 'レシートの写真・PDF',
+      account: '支払方法（全行）',
+      paidBy: '支払者（全行）',
+      none: '（なし）',
+      pickFile: 'レシートを選択してください（複数可）。1枚が1行になります。',
+      privacy: 'ファイルは読み取りのためGoogleのGemini APIに送信され、保存はされません。',
+      reading: '読み取り中…',
+      check: '内容を確認し、チェックした行を取り込んでください。',
+      working: '処理中…',
+      headers: ['', '日付', '金額', '店名・メモ', 'カテゴリ', 'ファイル'],
+      duplicate: '同じ日付・金額の取引があります',
+      unreadable: '読み取れませんでした。手入力してください',
+      tooLarge: '10MBを超えるファイルです。',
+      importButton: '取り込む',
+      cancel: 'キャンセル',
       done: (n) => `${n}件を取り込みました。`,
     },
     lineSetup: {

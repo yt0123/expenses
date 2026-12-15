@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font: 13px/1.4 'Noto Sans JP', 'Noto Sans', Arial, sans-serif; margin: 12px; color: #222; }
+    fieldset { border: 1px solid #dde; border-radius: 6px; margin: 0 0 10px; padding: 8px 10px; }
+    label { display: inline-block; margin: 0 14px 6px 0; }
+    label span { display: block; color: #555; font-size: 12px; }
+    select, input { font: inherit; }
+    fieldset select, input[type=file] { max-width: 240px; }
+    #message, #privacy { color: #666; }
+    #error { color: #a11; white-space: pre-wrap; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+    th, td { border: 1px solid #e3e6ea; padding: 3px 6px; text-align: left; white-space: nowrap; }
+    th { background: #eef1f5; }
+    td input[type=text] { width: 100%; box-sizing: border-box; min-width: 160px; }
+    td input[type=number] { width: 90px; }
+    td select { max-width: 200px; }
+    td.note { color: #a60; white-space: normal; font-size: 12px; }
+    .buttons { position: sticky; bottom: 0; background: #fff; padding-top: 8px; text-align: right; }
+    button { font: inherit; padding: 6px 16px; margin-left: 8px; }
+    button.primary { background: #1a73e8; color: #fff; border: 0; border-radius: 4px; }
+    button:disabled { opacity: .5; }
+  </style>
+</head>
+<body>
+  <fieldset>
+    <label><span data-text="file"></span><input type="file" id="file" multiple accept="image/*,.heic,.heif,application/pdf"></label>
+    <label><span data-text="account"></span><select id="account"></select></label>
+    <label><span data-text="paidBy"></span><select id="paidBy"></select></label>
+  </fieldset>
+
+  <div id="message" data-text="pickFile"></div>
+  <div id="privacy" data-text="privacy"></div>
+  <div id="error"></div>
+  <table id="rows" hidden></table>
+
+  <div class="buttons">
+    <button id="cancel" data-text="cancel"></button>
+    <button id="import" class="primary" data-text="importButton" disabled></button>
+  </div>
+
+  <script>
+    const DATA = <?!= data ?>;
+    const T = DATA.text;
+    const MAX_PIXELS = 4000000; // about 4 MP: small print stays readable, even on long receipts
+    const MAX_BYTES = 10 * 1024 * 1024; // for files sent as they are
+    // Sent to Gemini as they are, by extension (browsers often give HEIC no type).
+    // Chrome cannot draw HEIC, so iPhone photos cannot be shrunk.
+    const AS_IS = { pdf: 'application/pdf', heic: 'image/heic', heif: 'image/heif' };
+    const $ = (id) => document.getElementById(id);
+    const state = { rows: [], reading: false };
+
+    document.querySelectorAll('[data-text]').forEach((el) => { el.textContent = T[el.dataset.text]; });
+    fill($('account'), DATA.accounts.map((a) => [a, a]));
+    fill($('paidBy'), [['', T.none]].concat(DATA.members.map((m) => [m, m])));
+
+    function fill(select, options, value) {
+      select.replaceChildren(...options.map(([v, label]) => {
+        const option = document.createElement('option');
+        option.value = v;
+        option.textContent = label;
+        return option;
+      }));
+      if (value !== undefined) select.value = value;
+    }
+
+    function el(tag, props) {
+      return Object.assign(document.createElement(tag), props);
+    }
+
+    /** The file as { data (base64), mimeType }: photos shrunk to a JPEG, PDFs and HEIC as they are. */
+    async function encode(file) {
+      const asIs = AS_IS[file.name.split('.').pop().toLowerCase()];
+      if (asIs) {
+        if (file.size > MAX_BYTES) throw new Error(T.tooLarge);
+        return { data: await base64(file), mimeType: asIs };
+      }
+      const image = await createImageBitmap(file);
+      const scale = Math.min(1, Math.sqrt(MAX_PIXELS / (image.width * image.height)));
+      const canvas = el('canvas', { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      return { data: canvas.toDataURL('image/jpeg', 0.85).split(',')[1], mimeType: 'image/jpeg' };
+    }
+
+    function base64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function read(file) {
+      return encode(file).then(({ data, mimeType }) => new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)
+          .receiptRead(data, mimeType, { account: $('account').value, user: DATA.user });
+      }));
+    }
+
+    /** An error's text; Google's multiple-accounts failure as a message that says what to do. */
+    function errorText(error) {
+      const text = error && error.message ? error.message : String(error);
+      return /PERMISSION_DENIED/.test(text) || text.includes(DATA.accountError) ? DATA.accountError : text;
+    }
+
+    function addRow(file, receipt, note) {
+      const r = receipt || { date: '', amount: '', memo: '', category: '' };
+      const row = {
+        include: el('input', { type: 'checkbox', checked: Boolean(receipt) }),
+        date: el('input', { type: 'date', value: r.date }),
+        amount: el('input', { type: 'number', step: 'any', value: r.amount }),
+        memo: el('input', { type: 'text', value: r.memo }),
+        category: el('select'),
+      };
+      fill(row.category, [['', T.none]].concat(DATA.categories.map((c) => [c, c])), r.category);
+      const tr = $('rows').insertRow();
+      [row.include, row.date, row.amount, row.memo, row.category].forEach((input) => {
+        input.addEventListener('change', update);
+        tr.insertCell().appendChild(input);
+      });
+      const cell = tr.insertCell();
+      cell.className = 'note';
+      cell.textContent = [file.name, note].filter(Boolean).join(' · ');
+      state.rows.push(row);
+      $('rows').hidden = false;
+    }
+
+    function update() {
+      $('import').disabled = state.reading || !state.rows.some((row) => row.include.checked);
+    }
+
+    $('file').addEventListener('change', async () => {
+      const files = [...$('file').files];
+      if (!files.length) return;
+      state.reading = true;
+      update();
+      $('error').textContent = '';
+      if (!state.rows.length) {
+        const head = $('rows').insertRow();
+        T.headers.forEach((text) => head.appendChild(el('th', { textContent: text })));
+      }
+      for (let i = 0; i < files.length; i++) {
+        $('message').textContent = `${T.reading} ${i + 1} / ${files.length}`;
+        try {
+          const receipt = await read(files[i]);
+          addRow(files[i], receipt, receipt ? (receipt.duplicate ? T.duplicate : '') : T.unreadable);
+        } catch (e) {
+          const text = errorText(e);
+          if (text === DATA.accountError) { // every other file would fail the same way
+            $('error').textContent = text;
+            break;
+          }
+          addRow(files[i], null, `${T.unreadable} (${text})`);
+        }
+      }
+      state.reading = false;
+      $('message').textContent = $('error').textContent ? '' : T.check;
+      $('file').value = ''; // the same files can be picked again
+      update();
+    });
+
+    $('cancel').addEventListener('click', () => google.script.host.close());
+    $('import').addEventListener('click', () => {
+      const rows = state.rows.filter((row) => row.include.checked).map((row) => ({
+        date: row.date.value, amount: row.amount.value, memo: row.memo.value, category: row.category.value,
+      }));
+      $('import').disabled = true;
+      $('message').textContent = T.working;
+      google.script.run
+        .withSuccessHandler(() => google.script.host.close())
+        .withFailureHandler((e) => {
+          $('message').textContent = '';
+          $('error').textContent = errorText(e);
+          update();
+        })
+        .receiptImport(rows, { account: $('account').value, paidBy: $('paidBy').value, user: DATA.user });
+    });
+  </script>
+</body>
+</html>

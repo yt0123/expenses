@@ -99,7 +99,13 @@
     }
 
     function options() {
-      return { account: $('account').value, paidBy: $('paidBy').value, mapping: state.mapping };
+      return { account: $('account').value, paidBy: $('paidBy').value, mapping: state.mapping, user: DATA.user };
+    }
+
+    /** An error's text; Google's multiple-accounts failure as a message that says what to do. */
+    function errorText(error) {
+      const text = error && error.message ? error.message : String(error);
+      return /PERMISSION_DENIED/.test(text) || text.includes(DATA.accountError) ? DATA.accountError : text;
     }
 
     function busy(on) {
@@ -110,7 +116,7 @@
 
     function failed(error) {
       $('message').textContent = '';
-      $('error').textContent = error && error.message ? error.message : String(error);
+      $('error').textContent = errorText(error);
       $('import').disabled = !state.canImport;
     }
 
