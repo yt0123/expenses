@@ -1,14 +1,27 @@
 # LINE mini app
 
-A small form inside LINE for adding transactions to the book: amount,
-category, account, date and memo, plus this month's income, expenses and
-savings. Rows get Source = LINE and Paid by = the member who added them.
+> [!WARNING]
+> The page is published by GitHub Actions to GitHub Pages, with your LIFF ID
+> and API URL from the repository's variables. To use the mini app, fork or
+> copy this repository to your own GitHub account first; it can't be used from
+> this repository as it is.
+
+The book inside LINE, with three tabs:
+
+| Page | Path | What it shows |
+|---|---|---|
+| Summary | `line/` | A month's income, expenses, savings and left over, and expenses by category (tap one for its subcategories); ‹ › for other months |
+| Add | `line/add/` | A form for one transaction: amount, category, account, date and memo |
+| Receipt | `line/scan/` | Take or pick a photo of a receipt; Gemini reads the date, amount and shop into the Add form to check |
+
+Rows get Source = LINE and Paid by = the member who added them. Each page
+opens directly from its own link, e.g. `https://miniapp.line.me/<LIFF ID>/add`.
 
 ## How it works
 
 ```
 LINE app ──opens──▶ mini app page (line/miniapp/, GitHub Pages)
-                        │  POST { client: "line", action, idToken, entry } as JSON
+                        │  POST <API URL>?client=line&action=…, { idToken, ... } as JSON
                         ▼
                     Apps Script web app (gas/src/Api.gs)
                         │  1. verify the ID token with LINE (gas/src/adapters/Line.gs)
@@ -19,11 +32,12 @@ LINE app ──opens──▶ mini app page (line/miniapp/, GitHub Pages)
 
 | Part | Where | What it does |
 |---|---|---|
-| Page | `miniapp/index.html`, `app.js`, `style.css` | Signs in with LIFF, shows the form, calls the API. All wording comes from the API (`MESSAGES.*.line` in `gas/src/I18n.gs`) |
+| Page | `miniapp/index.html`, `app.js`, `style.css` | One page app: signs in with LIFF, shows the page for the path, calls the API |
+| Wording | `miniapp/i18n.js` | The page's texts in English and Japanese, shown in the book's language (the phone's until the first answer). The API sends only error codes. Tests in `line/test/` |
 | Config | `miniapp/config.js` (not in git) | `window.CONFIG = { liffId, apiUrl }`, written by the Pages workflow from repository variables. See `miniapp/config.example.js` |
-| API | `gas/src/Api.gs` | The general web API: picks the client the request names, then `init` (dropdown choices, your member name, this month) or `add` (one transaction) |
+| API | `gas/src/Api.gs` | The general web API: the query string `?client=line&action=…` names the client and the action: `init` (dropdown choices, your member name), `add` (one transaction), `summary` (a month's summary) or `scan` (reads a receipt with `gas/src/Receipt.gs`) |
 | LINE client | `gas/src/adapters/Line.gs` | The API's `line` client: checks the ID token with LINE's verify endpoint and finds the caller on the LINE settings tab. Also the *Set up LINE mini app* menu item |
-| Publishing | `.github/workflows/line-miniapp.yml` | Copies `miniapp/` to GitHub Pages, under `/line/`, on every push that changes it |
+| Publishing | `.github/workflows/line-miniapp.yml` | Copies `miniapp/` to GitHub Pages, under `/line/`, with a copy of `index.html` in `add/` and `scan/`, on every push that changes it |
 
 **Who can use it.** Every request carries the ID token LINE gave the page. The
 script asks LINE to confirm it was issued for your channel and has not expired,
@@ -36,7 +50,8 @@ repository anyway.
 ## Set up (once)
 
 You need: the book already set up with clasp (see the [main README](../README.md)),
-and a LINE account.
+a LINE account, and your own copy of this repository on GitHub (see the note
+at the top).
 
 1. **Create the channel.** In [LINE Developers](https://developers.line.biz/),
    create a provider, then a **LINE MINI App** channel in it. The channel has
@@ -58,7 +73,8 @@ and a LINE account.
 3. **Connect the script to the channel.** In the sheet: **App → Set up LINE
    mini app…**, paste the Channel ID. It also adds the **LINE settings** tab
    (LINE設定), with a row for each member.
-4. **Publish the page.** On GitHub, in this repository's settings:
+4. **Publish the page.** On GitHub, in your copy's settings (a fork has
+   Actions off until you turn them on in its Actions tab):
    - *Pages → Source*: **GitHub Actions**.
    - *Secrets and variables → Actions → Variables*: add `LINE_LIFF_ID` and
      `LINE_API_URL` (the Web app URL from step 2).
@@ -76,6 +92,10 @@ and a LINE account.
    or use the QR code in LINE Developers). The first time, it shows their
    LINE ID. Put it on the **LINE settings** tab, column B, next to their name;
    then they open the mini app again.
+7. **Receipts (optional).** The Receipt tab uses the Gemini API key the sheet
+   uses: run **App → Import receipts…** once to save it (see the
+   [main README](../README.md#importing-receipts)). Photos are sent to
+   Gemini to be read and are not kept.
 
 ## Optional: an official account to open it from
 
@@ -97,9 +117,12 @@ its chat.
   deployments → Edit → Version: New version**. The URL stays the same, so
   nothing else changes.
 - **Page** (`line/miniapp/`): pushing to `main` publishes it again. The page
-  shows the form at once from the last `init` answer saved on the phone; if
-  you change what it reads from that answer (or the API changes its shape),
-  bump `CACHE.version` in `app.js` so old copies are ignored.
+  shows at once from the last `init` answer and this month's summary saved on
+  the phone; if you change what it reads from them (or an answer changes
+  shape), bump
+  `CACHE.version` in `app.js` so old copies are ignored. A new page needs its
+  name in `PAGES` in `app.js` and in the workflow's `for page in …` list.
+  Wording changes in `i18n.js` need only this push, not the script.
 
 ## Trying the page locally
 
@@ -119,4 +142,6 @@ app for your local URL or test on the published page.
 | The page loads but nothing happens | `config.js` was published (the workflow needs both variables), and the API URL ends in `/exec` |
 | Google's "page not found" at the API URL | `LINE_API_URL` is the Web app URL from *Deploy → Manage deployments* (an active deployment, *Who has access: Anyone*), then run the workflow again |
 | "Something went wrong" | *Executions* in the Apps Script editor shows the error of `doPost` |
+| "Receipt reading is not set up" | Save the Gemini API key with *App → Import receipts…* in the sheet (step 7) |
+| `line/add/` or `line/scan/` shows a 404 | Run the workflow again: those folders are made by it |
 | An old version answers | Deploy a new version of the web app (see *After changing the code*) |

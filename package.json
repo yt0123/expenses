@@ -6,7 +6,7 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "test": "node --test gas/test/",
+    "test": "node --test gas/test/ line/test/",
     "login": "clasp login",
     "create": "clasp create-script --type sheets --title \"My Expenses\" --rootDir gas/src",
     "push": "clasp push",

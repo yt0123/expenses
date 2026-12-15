@@ -15,14 +15,13 @@ const LINE_VERIFY_URL = 'https://api.line.me/oauth2/v2.1/verify';
 function lineClient_() {
   return {
     source: 'line',
-    text: (ctx) => ctx.m.line,
     caller: (ctx, body) => {
       const userId = lineUserId_(body.idToken);
-      if (!userId) return { error: 'auth' };
+      if (!userId) return { error: 'AUTH' };
       const sh = ctx.sheet('lineSettings');
       const member = lineMemberFor_(sh ? readRows_(sh, 2) : [], userId);
       // Only the verified person sees their own ID, so they can ask to be added.
-      return member ? { member } : { error: 'notMember', userId };
+      return member ? { member } : { error: 'NOT_MEMBER', userId };
     },
   };
 }

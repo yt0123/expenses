@@ -82,7 +82,8 @@ theme font for all cells and charts. Change it any time in *Format → Theme*;
 setup only sets it when the book is created.
 
 To add a language, add a block to `MESSAGES` (`gas/src/I18n.gs`) and to `SAMPLE`
-(`gas/src/Sample.gs`) with the same keys, then run `npm test`.
+(`gas/src/Sample.gs`) with the same keys, then run `npm test`. The LINE mini
+app has its own texts in `line/miniapp/i18n.js`.
 
 ## Time zone
 
@@ -217,6 +218,8 @@ Gemini API and adds one row per receipt (date, total, shop as the memo).
    Source = Receipt.
 
 The files are sent to the Gemini API to be read and are not saved anywhere.
+The LINE mini app's Receipt tab reads one receipt at a time with the same key
+(see [line/README.md](line/README.md)).
 On the free tier, Google may use what is sent to improve its products. The
 model is `gemini-flash-lite-latest`, which is quick; if it misreads your
 receipts, set the script property `geminiModel` to `gemini-flash-latest`.

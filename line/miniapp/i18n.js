@@ -1,0 +1,96 @@
+// The mini app's wording, by language. Keys are used as data-text (text) and
+// data-label (aria-label) in index.html, and as state.text.<key> in app.js;
+// errors are by the API's error codes (gas/src/Api.gs), in camelCase (see
+// errorKey). Every language has the same keys (line/test/i18n.test.js). scanOff names the sheet's menu item
+// (MESSAGES.*.menu.receipt in gas/src/I18n.gs): keep the two in step.
+
+/* exported MESSAGES, errorKey */
+const MESSAGES = {
+  en: {
+    app: 'My Expenses',
+    navSummary: 'Summary',
+    navAdd: 'Add',
+    navScan: 'Receipt',
+    title: 'Add a transaction',
+    amount: 'Amount',
+    category: 'Category',
+    account: 'Account',
+    date: 'Date',
+    memo: 'Memo',
+    none: '(none)',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    income: 'Income',
+    spent: 'Expenses',
+    savings: 'Savings',
+    leftOver: 'Left over',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    loading: 'Loading…',
+    byCategory: 'Expenses by category',
+    noCategory: '(no category)',
+    noSubcategory: '(no subcategory)',
+    noSpending: 'No expenses this month.',
+    scanTitle: 'Read a receipt',
+    scanHint: 'Take or pick a photo of a receipt. The date, amount and shop are read and filled in on the transaction form.',
+    pickPhoto: 'Take or pick a receipt photo',
+    reading: 'Reading the receipt…',
+    scanned: 'Check what was read, then save.',
+    duplicate: 'A transaction with the same date and amount already exists.',
+    errors: {
+      auth: 'Could not confirm your LINE login. Open the mini app again.',
+      notMember: 'You are not registered as a member. Register this ID:',
+      invalid: 'Check the amount and the category.',
+      unreadable: 'Could not read the receipt. Try another photo.',
+      scanOff: 'Receipt reading is not set up (App → Import receipts… in the sheet).',
+      server: 'Something went wrong. Try again.',
+    },
+  },
+  ja: {
+    app: 'My 家計簿',
+    navSummary: '集計',
+    navAdd: '入力',
+    navScan: 'レシート',
+    title: '取引明細の入力',
+    amount: '金額',
+    category: 'カテゴリ',
+    account: '支払方法',
+    date: '日付',
+    memo: 'メモ',
+    none: '（なし）',
+    save: '保存',
+    saving: '保存中…',
+    saved: '保存しました。',
+    income: '収入',
+    spent: '支出',
+    savings: '貯蓄',
+    leftOver: '収支',
+    prevMonth: '前の月',
+    nextMonth: '次の月',
+    loading: '読み込み中…',
+    byCategory: 'カテゴリ別の支出',
+    noCategory: '（カテゴリなし）',
+    noSubcategory: '（サブカテゴリなし）',
+    noSpending: 'この月の支出はありません。',
+    scanTitle: 'レシートの読み取り',
+    scanHint: 'レシートを撮影、または写真を選択してください。日付・金額・店名を読み取り、取引明細の入力欄に自動入力します。',
+    pickPhoto: 'レシートを撮影・選択',
+    reading: 'レシートを読み取り中…',
+    scanned: '読み取り結果をご確認のうえ、保存してください。',
+    duplicate: '同じ日付・金額の取引があります。',
+    errors: {
+      auth: 'LINEログインを確認できませんでした。ミニアプリを開き直してください。',
+      notMember: 'メンバーに登録されていません。次のIDを設定してください：',
+      invalid: '金額とカテゴリを確認してください。',
+      unreadable: 'レシートを読み取れませんでした。別の写真でお試しください。',
+      scanOff: 'レシートの読み取りが未設定です（シートの「アプリ → レシートを取り込み…」）。',
+      server: 'エラーが発生しました。もう一度お試しください。',
+    },
+  },
+};
+
+/** The key in `errors` for an API error code: 'NOT_MEMBER' → 'notMember'. */
+function errorKey(code) {
+  return String(code).toLowerCase().replace(/_([a-z])/g, (m, c) => c.toUpperCase());
+}

@@ -12,7 +12,10 @@ body {
   font: 16px/1.5 'Noto Sans JP', 'Noto Sans', system-ui, sans-serif;
 }
 
-main { max-width: 480px; margin: 0 auto; padding: 16px; }
+/* Room at the bottom for the tabs (and the iPhone home bar). */
+main { max-width: 480px; margin: 0 auto; padding: 16px 16px calc(80px + env(safe-area-inset-bottom)); }
+
+[hidden] { display: none !important; }
 
 h1 { font-size: 20px; margin: 0 0 12px; }
 h2 { font-size: 16px; margin: 24px 0 8px; }
@@ -53,6 +56,18 @@ button:disabled { opacity: .5; }
 
 #status { min-height: 1.5em; margin: 12px 0; }
 #status.error { color: #d33; }
+#status.busy::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
 
 #userId {
   font-family: ui-monospace, monospace;
@@ -66,3 +81,86 @@ button:disabled { opacity: .5; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
 dt { color: var(--muted); }
 dd { margin: 0; text-align: right; font-weight: bold; }
+dd.negative { color: #d33; }
+
+.muted { color: var(--muted); }
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  margin: 30vh auto 0;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+.spinner.small { width: 24px; height: 24px; margin: 24px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner, #status.busy::before { animation-duration: 2.4s; } }
+
+/* Summary: ‹ month › */
+.month-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.month-nav h1 { flex: 1; margin: 0; text-align: center; }
+button.icon {
+  width: 44px;
+  margin: 0;
+  padding: 6px 0;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: inherit;
+  font-size: 20px;
+  font-weight: normal;
+}
+
+/* Expenses by category: a row each, with a bar; categories with subcategories open (‹details›). */
+.categories, .categories ul { list-style: none; margin: 0; padding: 0; }
+.categories > li { border-bottom: 1px solid var(--border); }
+.row { display: flex; align-items: flex-start; padding: 6px 0; }
+.row .name { flex: 1; min-width: 0; }
+.row .amount { text-align: right; white-space: nowrap; padding-left: 12px; }
+.bar { height: 4px; margin-top: 4px; border-radius: 2px; background: var(--accent); opacity: .6; }
+.categories summary { list-style: none; cursor: pointer; }
+.categories summary::-webkit-details-marker { display: none; }
+.categories .row::after { content: ''; width: 1em; margin-left: 8px; text-align: center; } /* room for the arrow, so amounts line up */
+.categories summary .row::after { content: '›'; color: var(--muted); transition: transform .15s; }
+.categories details[open] summary .row::after { transform: rotate(90deg); }
+.categories ul { padding: 0 0 6px 16px; font-size: 14px; color: var(--muted); }
+.categories ul .row { padding: 3px 0; }
+.categories ul .bar { opacity: .35; }
+
+/* Receipt: the file input is the whole button, so tapping anywhere opens the camera or photos. */
+label.button {
+  position: relative;
+  display: block;
+  margin-top: 16px;
+  padding: 14px 12px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: bold;
+  text-align: center;
+}
+label.button span { color: inherit; font-size: inherit; margin: 0; }
+label.button input { position: absolute; inset: 0; opacity: 0; width: 100%; padding: 0; }
+label.button.busy { opacity: .5; }
+
+/* Tabs */
+nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--border);
+  background: Canvas;
+}
+nav a {
+  flex: 1;
+  padding: 14px 0;
+  text-align: center;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+}
+nav a[aria-current="page"] { color: var(--accent); font-weight: bold; }

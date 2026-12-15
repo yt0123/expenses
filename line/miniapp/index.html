@@ -2,17 +2,44 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>My Expenses</title>
   <link rel="stylesheet" href="style.css">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <!-- window.CONFIG = { liffId, apiUrl }: written by the Pages workflow (see config.example.js). -->
   <script src="config.js"></script>
+  <script src="i18n.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
+  <!-- One page app: app.js shows the section for the path (line/, line/add/, line/scan/). -->
   <main>
-    <form id="form" hidden>
+    <!-- Until the first answer (or the saved copy) brings the data. -->
+    <div id="spinner" class="spinner" role="progressbar" aria-busy="true" data-label="loading"></div>
+
+    <section data-page="" hidden>
+      <div class="month-nav">
+        <button id="prev" type="button" class="icon" data-label="prevMonth">‹</button>
+        <h1 id="monthName"></h1>
+        <button id="next" type="button" class="icon" data-label="nextMonth">›</button>
+      </div>
+      <!-- While a month not seen before loads. -->
+      <div id="monthSpinner" class="spinner small" role="progressbar" aria-busy="true" data-label="loading" hidden></div>
+      <div id="monthBody">
+        <dl>
+          <dt data-text="income"></dt><dd id="income"></dd>
+          <dt data-text="spent"></dt><dd id="spent"></dd>
+          <dt data-text="savings"></dt><dd id="savings"></dd>
+          <dt data-text="leftOver"></dt><dd id="leftOver"></dd>
+        </dl>
+        <h2 data-text="byCategory"></h2>
+        <!-- A category with subcategories opens to show them. -->
+        <ul id="categories" class="categories"></ul>
+        <p id="noSpending" class="muted" data-text="noSpending" hidden></p>
+      </div>
+    </section>
+
+    <form id="form" data-page="add" hidden>
       <h1 data-text="title"></h1>
       <label>
         <span data-text="amount"></span>
@@ -34,20 +61,26 @@
         <span data-text="memo"></span>
         <input id="memo" maxlength="200" autocomplete="off">
       </label>
-      <button id="submit" type="submit" data-text="add"></button>
+      <button id="submit" type="submit" data-text="save"></button>
     </form>
+
+    <section data-page="scan" hidden>
+      <h1 data-text="scanTitle"></h1>
+      <p class="muted" data-text="scanHint"></p>
+      <label id="pick" class="button">
+        <input id="photo" type="file" accept="image/*">
+        <span data-text="pickPhoto"></span>
+      </label>
+    </section>
 
     <p id="status" role="status" aria-live="polite"></p>
     <p id="userId" hidden></p>
-
-    <section id="month" hidden>
-      <h2 data-text="thisMonth"></h2>
-      <dl>
-        <dt data-text="income"></dt><dd id="income"></dd>
-        <dt data-text="spent"></dt><dd id="spent"></dd>
-        <dt data-text="saved"></dt><dd id="saved"></dd>
-      </dl>
-    </section>
   </main>
+
+  <nav id="tabs" hidden>
+    <a href="./" data-nav="" data-text="navSummary"></a>
+    <a href="add/" data-nav="add" data-text="navAdd"></a>
+    <a href="scan/" data-nav="scan" data-text="navScan"></a>
+  </nav>
 </body>
 </html>

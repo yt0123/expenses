@@ -1,52 +1,72 @@
 /**
  * A small JSON API for web clients, served by the script as a web app
- * (Execute as: me; Who has access: Anyone). A client POSTs a JSON body:
- *   { client, action: 'init' | 'add', entry?, ...what the client needs to sign in }
- * as text/plain, which needs no CORS preflight. `client` picks one of
- * apiClients_(); each lives in adapters/ (the LINE mini app: adapters/Line.gs).
+ * (Execute as: me; Who has access: Anyone). A client POSTs to
+ * <web app URL>?client=<client>&action=<action> a JSON body as text/plain,
+ * which needs no CORS preflight: what the action needs, plus what the client
+ * needs to sign in. Apps Script gives the script no request headers, and
+ * turns away anonymous POSTs with a path after /exec (401), so the query
+ * string says who and what. The actions (apiActions_):
+ *   init                                → the form's choices, the member, the currency, today
+ *   add     { entry }                   → adds a transaction
+ *   summary { month: 'yyyy-mm' }        → that month's summary
+ *   scan    { data, mimeType, account } → a receipt read by Gemini (Receipt.gs)
+ * The clients are apiClients_(); each lives in adapters/ (the LINE mini app,
+ * client=line: adapters/Line.gs).
  * Before anything is read or written, the client says who is calling:
  *   caller(ctx, body) → { member } (a name from Settings, used as Paid by)
- *                     | { error: 'auth' | 'notMember', ... } (sent back as is)
- * Responses are { ok: true, ... } or { ok: false, error: 'auth' | 'notMember'
- * | 'invalid' | 'server' }, and carry `text`: the client's labels in the
- * book's language (text(ctx)), so the client holds no wording itself.
+ *                     | { error: 'AUTH' | 'NOT_MEMBER', ... } (sent back as is)
+ * Responses are { ok: true, ... } or { ok: false, error: 'AUTH' | 'NOT_MEMBER'
+ * | 'INVALID' | 'UNREADABLE' | 'SCAN_OFF' | 'SERVER' }. Only codes, in
+ * UPPER_SNAKE_CASE: each client holds its own wording (the LINE mini app:
+ * line/miniapp/i18n.js).
  */
 
 const API_MEMO_MAX = 200;
+// What `scan` accepts: what Gemini reads, and what phones send for photos.
+const API_SCAN_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
 
 /** The clients by name. A function, so it can name functions in any file. */
 function apiClients_() {
   return { line: lineClient_() };
 }
 
+/** The actions by name: (ctx, caller { member }, body, client) → the answer. */
+function apiActions_() {
+  return {
+    init: (ctx, caller) => apiInit_(ctx, caller.member),
+    add: (ctx, caller, body, client) => apiAdd_(ctx, client.source, caller.member, body.entry || {}),
+    summary: (ctx, caller, body) => apiSummary_(ctx, body.month),
+    scan: (ctx, caller, body) => apiScan_(ctx, body),
+  };
+}
+
 function doPost(e) {
   let result;
   try {
-    result = handleApi_(JSON.parse((e && e.postData && e.postData.contents) || '{}'));
+    const params = (e && e.parameter) || {};
+    result = handleApi_(params.client, params.action, JSON.parse((e && e.postData && e.postData.contents) || '{}'));
   } catch (err) {
     console.error(err);
-    result = { ok: false, error: 'server' };
+    result = { ok: false, error: 'SERVER' };
   }
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function handleApi_(body) {
-  const client = apiClients_()[body.client];
-  if (!client) return { ok: false, error: 'invalid' };
+/** Answers `action` for `client` (names from the query string); unknown names are turned away before the book opens. */
+function handleApi_(clientName, actionName, body) {
+  const client = ownValue_(apiClients_(), clientName);
+  const action = ownValue_(apiActions_(), actionName);
+  if (!client || !action) return { ok: false, error: 'INVALID' };
   const ss = SpreadsheetApp.getActive() ||
     SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(SPREADSHEET_ID_PROPERTY));
   const ctx = context_(ss);
-  const reply = (result) => Object.assign({ text: client.text(ctx) }, result);
 
   const caller = client.caller(ctx, body);
-  if (!caller.member) return reply(Object.assign({ ok: false }, caller));
-
-  if (body.action === 'init') return reply(apiInit_(ctx, caller.member));
-  if (body.action === 'add') return reply(apiAdd_(ctx, client.source, caller.member, body.entry || {}));
-  return reply({ ok: false, error: 'invalid' });
+  if (!caller.member) return Object.assign({ ok: false }, caller);
+  return action(ctx, caller, body, client);
 }
 
-/** Everything the form needs: choices, the member, the currency and this month so far. */
+/** Everything the app needs at the start: choices, the member, the currency and today. */
 function apiInit_(ctx, member) {
   const vocab = apiVocab_(ctx);
   const today = today_(ctx);
@@ -58,15 +78,13 @@ function apiInit_(ctx, member) {
     categories: vocab.categories,
     accounts: vocab.accounts,
     today: ymdKey_(today),
-    month: monthTotals_(ctx, today),
   };
 }
 
-/** Adds one entry from the form and returns this month's totals with it. */
+/** Adds one entry from the form. */
 function apiAdd_(ctx, source, member, input) {
-  const today = today_(ctx);
-  const entry = apiEntry_(input, apiVocab_(ctx), today);
-  if (!entry) return { ok: false, error: 'invalid' };
+  const entry = apiEntry_(input, apiVocab_(ctx), today_(ctx));
+  if (!entry) return { ok: false, error: 'INVALID' };
   withScriptLock_(() => appendTransactions_(ctx, [{
     date: dateAt_(ctx, entry.date.year, entry.date.month, entry.date.day),
     amount: entry.amount,
@@ -77,7 +95,23 @@ function apiAdd_(ctx, source, member, input) {
     memo: entry.memo,
     source,
   }]));
-  return { ok: true, month: monthTotals_(ctx, today) };
+  return { ok: true };
+}
+
+/** The summary of month `key` ('yyyy-mm'). */
+function apiSummary_(ctx, key) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(key))) return { ok: false, error: 'INVALID' };
+  return { ok: true, month: monthSummary_(ctx, key) };
+}
+
+/** A receipt photo or PDF (base64 `data`) read for the form, see readReceipt_. */
+function apiScan_(ctx, body) {
+  if (!geminiKey_()) return { ok: false, error: 'SCAN_OFF' };
+  if (typeof body.data !== 'string' || body.data === '' || !API_SCAN_TYPES.includes(body.mimeType)) {
+    return { ok: false, error: 'INVALID' };
+  }
+  const receipt = readReceipt_(ctx, body.data, body.mimeType, String(body.account || ''));
+  return receipt ? { ok: true, receipt } : { ok: false, error: 'UNREADABLE' };
 }
 
 /** The form's dropdowns: category labels as in the Google Form, and accounts. */
@@ -90,17 +124,21 @@ function apiVocab_(ctx) {
   };
 }
 
-/** The month of `today`: { key, income, expense, savings }, read after pending writes land. */
-function monthTotals_(ctx, today) {
+/** Month `key` summed up (see summarizeMonth_), read after pending writes land. */
+function monthSummary_(ctx, key) {
   SpreadsheetApp.flush();
   const tx = ctx.sheet('transactions');
   const last = tx.getLastRow();
-  const key = monthKeyOf_(today.year, today.month);
   const rows = last < 2 ? [] : tx.getRange(2, 1, last - 1, TX.KIND).getValues();
-  return Object.assign({ key }, totalsByType_(rows, key, ctx.m.categoryType));
+  return Object.assign({ key }, summarizeMonth_(rows, key, ctx.m.categoryType));
 }
 
 // ---------------------------------------------------------------- pure parts (tested)
+
+/** `object[key]` if it is the object's own (so 'constructor' and the like name nothing), else undefined. */
+function ownValue_(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined;
+}
 
 /**
  * A form entry checked against the book, or null if it cannot be added:
@@ -124,15 +162,31 @@ function apiEntry_(input, vocab, today) {
 }
 
 /**
- * Totals of Transactions rows (columns A..L) in month `key`, per category
- * type: { income, expense, savings }. `labels` is m.categoryType.
+ * Transactions rows (columns A..L) of month `key` summed up: totals per
+ * category type { income, expense, savings }, and `categories`, the expense
+ * categories as [{ category, amount, subcategories: [{ subcategory, amount }] }],
+ * largest first at both levels (a blank name is ''). `labels` is m.categoryType.
  */
-function totalsByType_(rows, key, labels) {
+function summarizeMonth_(rows, key, labels) {
   const totals = { income: 0, expense: 0, savings: 0 };
+  const spent = new Map();
   rows.forEach((row) => {
     if (row[TX.MONTH - 1] !== key) return;
     const type = codeOf_(labels, row[TX.KIND - 1]);
-    if (type) totals[type] += Number(row[TX.AMOUNT - 1]) || 0;
+    if (!type) return;
+    const amount = Number(row[TX.AMOUNT - 1]) || 0;
+    totals[type] += amount;
+    if (type !== 'expense') return;
+    const category = String(row[TX.CATEGORY - 1]);
+    const subcategory = String(row[TX.SUBCATEGORY - 1]);
+    if (!spent.has(category)) spent.set(category, new Map());
+    const subs = spent.get(category);
+    subs.set(subcategory, (subs.get(subcategory) || 0) + amount);
   });
-  return totals;
+  const largestFirst = (a, b) => b.amount - a.amount;
+  const categories = [...spent].map(([category, subs]) => {
+    const subcategories = [...subs].map(([subcategory, amount]) => ({ subcategory, amount })).sort(largestFirst);
+    return { category, amount: subcategories.reduce((sum, s) => sum + s.amount, 0), subcategories };
+  }).sort(largestFirst);
+  return Object.assign(totals, { categories });
 }

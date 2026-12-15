@@ -15,7 +15,7 @@ const EXPORTED = [
   'parseCsv_', 'parseDate_', 'normalizeText_', 'guessMapping_', 'statementEntries_',
   'matchExisting_', 'jsonForHtml_',
   'geminiText_', 'receiptFromJson_', 'receiptEntries_',
-  'lineMemberFor_', 'apiEntry_', 'totalsByType_', 'ymdKey_', 'handleApi_', 'apiClients_',
+  'lineMemberFor_', 'apiEntry_', 'summarizeMonth_', 'ymdKey_', 'handleApi_', 'apiClients_',
 ];
 
 function loadGas() {

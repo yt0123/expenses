@@ -10,15 +10,18 @@ const choices = gas.categoryChoices_([['食費', '食料品'], ['食費', '外�
 const vocab = { choices, accounts: ['現金', 'クレジットカード'] };
 const entry = (input) => plain(gas.apiEntry_(input, vocab, today));
 
-test('handleApi_ turns away a request without a known client, before reading the book', () => {
-  assert.deepEqual(plain(gas.handleApi_({ action: 'init' })), { ok: false, error: 'invalid' });
-  assert.deepEqual(plain(gas.handleApi_({ client: 'other', action: 'init' })), { ok: false, error: 'invalid' });
+test('handleApi_ turns away an unknown client or action, before reading the book', () => {
+  const invalid = { ok: false, error: 'INVALID' };
+  assert.deepEqual(plain(gas.handleApi_('', '', {})), invalid); // the wake-up request
+  assert.deepEqual(plain(gas.handleApi_('other', 'init', {})), invalid);
+  assert.deepEqual(plain(gas.handleApi_('line', 'other', {})), invalid);
+  assert.deepEqual(plain(gas.handleApi_('line', undefined, {})), invalid);
+  assert.deepEqual(plain(gas.handleApi_('constructor', 'toString', {})), invalid);
 });
 
-test('every API client has a source, its text and a way to name the caller', () => {
+test('every API client has a source and a way to name the caller', () => {
   Object.entries(gas.apiClients_()).forEach(([name, client]) => {
     assert.ok(client.source in gas.MESSAGES.en.source, name);
-    assert.equal(typeof client.text, 'function', name);
     assert.equal(typeof client.caller, 'function', name);
   });
 });
@@ -49,18 +52,30 @@ test('apiEntry_ caps the memo length', () => {
   assert.equal(entry({ amount: '1', category: '給与', memo: 'x'.repeat(500) }).memo.length, 200);
 });
 
-test('totalsByType_ adds up one month per category type', () => {
+test('summarizeMonth_ adds up one month per category type and per expense category and subcategory', () => {
   const labels = gas.MESSAGES.en.categoryType;
-  const row = (amount, month, kind) => {
+  const row = (amount, month, kind, category, subcategory) => {
     const r = new Array(gas.TX.KIND).fill('');
     r[gas.TX.AMOUNT - 1] = amount;
     r[gas.TX.MONTH - 1] = month;
     r[gas.TX.KIND - 1] = kind;
+    r[gas.TX.CATEGORY - 1] = category || '';
+    r[gas.TX.SUBCATEGORY - 1] = subcategory || '';
     return r;
   };
-  const totals = gas.totalsByType_([
-    row(5000, '2026-12', 'Income'), row(12.5, '2026-12', 'Expense'), row(30, '2026-12', 'Expense'),
-    row(300, '2026-12', 'Savings'), row(99, '2026-11', 'Expense'),
+  const summary = gas.summarizeMonth_([
+    row(5000, '2026-12', 'Income', 'Salary'), row(12.5, '2026-12', 'Expense', 'Food', 'Dining out'),
+    row(30, '2026-12', 'Expense', 'Fun'), row(20, '2026-12', 'Expense', 'Food', 'Groceries'),
+    row(4, '2026-12', 'Expense', 'Food', 'Dining out'),
+    row(8, '2026-12', 'Expense'), row(300, '2026-12', 'Savings', 'Deposits'), row(99, '2026-11', 'Expense', 'Fun'),
   ], '2026-12', labels);
-  assert.deepEqual(plain(totals), { income: 5000, expense: 42.5, savings: 300 });
+  assert.deepEqual(plain(summary), {
+    income: 5000, expense: 74.5, savings: 300,
+    categories: [
+      { category: 'Food', amount: 36.5, subcategories: [
+        { subcategory: 'Groceries', amount: 20 }, { subcategory: 'Dining out', amount: 16.5 }] },
+      { category: 'Fun', amount: 30, subcategories: [{ subcategory: '', amount: 30 }] },
+      { category: '', amount: 8, subcategories: [{ subcategory: '', amount: 8 }] },
+    ],
+  });
 });

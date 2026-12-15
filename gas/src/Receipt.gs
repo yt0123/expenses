@@ -38,16 +38,20 @@ function showReceiptDialog() {
     template.evaluate().setWidth(900).setHeight(640), t.title);
 }
 
-/**
- * Called by the dialog for each file (base64 `data`; `options` is
- * { account, user }): the receipt as { date: 'yyyy-mm-dd', amount, memo,
- * category (a label or ''), duplicate }, or null when Gemini could not read a
- * total. A missing date is today.
- */
+/** Called by the dialog for each file (`options` is { account, user }): see readReceipt_. */
 function receiptRead(data, mimeType, options) {
   const ctx = context_(SpreadsheetApp.getActive());
   checkDialogAccount_(ctx, options.user);
-  const account = options.account;
+  return readReceipt_(ctx, data, mimeType, options.account);
+}
+
+/**
+ * One receipt file (base64 `data`) read by Gemini, as { date: 'yyyy-mm-dd',
+ * amount, memo, category (a label or ''), duplicate }, or null when it has no
+ * total. A missing date is today; `duplicate` is checked against `account`.
+ * Also used by the LINE mini app (Api.gs, action 'scan').
+ */
+function readReceipt_(ctx, data, mimeType, account) {
   const receipt = receiptFromJson_(geminiJson_(RECEIPT_PROMPT, data, mimeType));
   if (!receipt) return null;
   const ymd = receipt.ymd || today_(ctx);

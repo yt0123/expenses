@@ -3,7 +3,9 @@
 # to it. Nothing is built: the files are copied as they are, plus config.js,
 # written here from the repository variables LINE_LIFF_ID and LINE_API_URL
 # (Settings → Secrets and variables → Actions → Variables), so those stay out
-# of the repository.
+# of the repository. The app's other pages (PAGES in app.js) get a copy of
+# index.html in their own folder, with <base href="../"> so it loads the same
+# files, and line/add/ or line/scan/ open directly.
 name: Publish LINE mini app
 
 on:
@@ -29,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Copy the page and write config.js
+      - name: Copy the app, its pages and config.js
         env:
           LINE_LIFF_ID: ${{ vars.LINE_LIFF_ID }}
           LINE_API_URL: ${{ vars.LINE_API_URL }}
@@ -40,6 +42,11 @@ jobs:
           fi
           mkdir -p _site/line
           cp -R line/miniapp/. _site/line/
+          for page in add scan; do
+            mkdir -p "_site/line/$page"
+            sed 's|<head>|<head>\n  <base href="../">|' _site/line/index.html > "_site/line/$page/index.html"
+            grep -q '<base href="../">' "_site/line/$page/index.html"
+          done
           node -e '
             const config = { liffId: process.env.LINE_LIFF_ID, apiUrl: process.env.LINE_API_URL };
             require("fs").writeFileSync("_site/line/config.js", `window.CONFIG = ${JSON.stringify(config)};\n`);

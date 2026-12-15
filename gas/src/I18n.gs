@@ -142,28 +142,6 @@ const MESSAGES = {
         "The member's LINE user ID (starts with U). Only registered members can use the mini app. " +
         'The ID is shown when the mini app opens.',
     },
-    line: {
-      title: 'Add a transaction',
-      amount: 'Amount',
-      category: 'Category',
-      account: 'Account',
-      date: 'Date',
-      memo: 'Memo',
-      none: '(none)',
-      add: 'Add',
-      adding: 'Adding…',
-      added: 'Added.',
-      thisMonth: 'This month',
-      income: 'Income',
-      spent: 'Expenses',
-      saved: 'Savings',
-      errors: {
-        auth: 'Could not confirm your LINE login. Open the mini app again.',
-        notMember: 'You are not registered as a member. Register this ID:',
-        invalid: 'Check the amount and the category.',
-        server: 'Something went wrong. Try again.',
-      },
-    },
     form: {
       title: 'My Expenses: add a transaction',
       description: 'Each answer is added to the Transactions tab.',
@@ -390,28 +368,6 @@ const MESSAGES = {
       lineIdNote:
         'メンバーのLINEユーザーID（Uから始まる）。登録したメンバーのみミニアプリを利用できます。' +
         'IDはミニアプリの起動時に表示されます。',
-    },
-    line: {
-      title: '取引明細の入力',
-      amount: '金額',
-      category: 'カテゴリ',
-      account: '支払方法',
-      date: '日付',
-      memo: 'メモ',
-      none: '（なし）',
-      add: '追加',
-      adding: '追加中…',
-      added: '追加しました。',
-      thisMonth: '今月',
-      income: '収入',
-      spent: '支出',
-      saved: '貯蓄',
-      errors: {
-        auth: 'LINEログインを確認できませんでした。ミニアプリを開き直してください。',
-        notMember: 'メンバーに登録されていません。次のIDを設定してください：',
-        invalid: '金額とカテゴリを確認してください。',
-        server: 'エラーが発生しました。もう一度お試しください。',
-      },
     },
     form: {
       title: 'My 家計簿：取引明細の入力',
