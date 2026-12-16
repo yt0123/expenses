@@ -3,7 +3,7 @@
  *
  * Run `setup` once (or App → Set up / repair tabs). It creates the data
  * tabs only if missing, so your data is never overwritten, and rebuilds the
- * summary tabs (Monthly, Income, Savings, Budget, Dashboard), which hold
+ * summary tabs (Dashboard, Monthly, By category, Budget, Income, Savings), which hold
  * formulas only.
  *
  * Every .gs file shares one global scope. Top-level constants hold plain
@@ -11,7 +11,7 @@
  */
 
 const SHEET_ORDER = [
-  'dashboard', 'income', 'savings', 'budget', 'monthly', 'transactions',
+  'dashboard', 'byCategory', 'monthly', 'budget', 'income', 'savings', 'transactions',
   'recurring', 'categories', 'accounts', 'settings', 'lineSettings',
 ];
 
@@ -87,6 +87,7 @@ function rebuildSummaries_(ctx) {
   // Formula-only tabs, rebuilt from scratch. Dashboard last: its charts read Monthly.
   const builders = {
     monthly: buildMonthly_,
+    byCategory: buildByCategory_,
     income: buildIncome_,
     savings: buildSavings_,
     budget: buildBudget_,

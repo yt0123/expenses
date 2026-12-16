@@ -48,7 +48,7 @@ Already have the spreadsheet? Copy `.clasp.json.example` to `.clasp.json` and
 fill in the script ID (*Apps Script → Project Settings*) instead of step 3.
 
 After changing code: `npm run push`, then reload the sheet. If you changed a
-summary tab (Dashboard, Income, Savings, Budget, Monthly), run *App → Rebuild
+summary tab (Dashboard, By category, Monthly, Budget, Income, Savings), run *App → Rebuild
 summary tabs*.
 
 ### Without clasp
@@ -109,14 +109,15 @@ are not converted. To add a currency, add it to `CURRENCIES` in
 
 | Tab | What it is | Edit? |
 |---|---|---|
-| Dashboard | KPIs for the selected month, then for its year; income/expenses/savings chart, fixed vs variable chart, expenses by category | Month cell only |
+| Dashboard | An income vs expenses chart for the 12 months up to the selected one (with the expenses and savings ratios) across the top; under it, the selected month's KPIs next to the previous month and the change, then the year's KPIs; beside them, a fixed vs variable chart for the same 12 months and, under it, the month's spending pace against the budget | Month cell only |
+| By category | A pie of the selected month's spending by category, and under it each category vs budget with its subcategories grouped under it (fold with ＋/−); rebuild after adding categories or subcategories | Month cell only |
+| Monthly | One year by month: income, expenses, savings and their shares of income; under them, month × category, then month × subcategory for the category picked in the dropdown, each with a stacked chart above it | Year and category cells only |
+| Budget | Spending by category vs budget, fixed costs included; fixed costs (expected vs posted), on the right | Month cell only |
 | Income | Income by subcategory (expected vs received); fixed income such as salary (expected vs received), on the right | Month cell only |
 | Savings | Savings by subcategory (target vs saved); recurring savings transfers (expected vs posted), on the right | Month cell only |
-| Budget | Fixed costs (expected vs posted), on the left; variable costs (budget vs actual) | Month cell only |
-| Monthly | Month × category totals for one year | Year cell only |
 | Transactions | One row per expense; the single source of truth | Yes |
 | Recurring | Templates for recurring items: fixed costs, savings transfers, salary | Yes |
-| Categories | Categories, subcategories, type (Expense / Savings / Income), monthly budget, savings target or expected income | Yes |
+| Categories | Categories, subcategories, type (Expense / Savings / Income), monthly budget (fixed costs included), savings target or expected income | Yes |
 | Accounts | Payment methods | Yes |
 | Settings | Members ("Paid / received by"), currency, entry form link | Yes |
 | LINE settings | Members' LINE IDs; added by *App → Set up LINE mini app…* | Yes |
@@ -130,8 +131,9 @@ are not converted. To add a currency, add it to `CURRENCIES` in
   *Confirmed* unticked. Overwrite the amount and tick it when the bill comes.
 - **Odd months** / **Even months** items (e.g. water, billed every two
   months) are posted only in January, March, … or February, April, ….
-- **Yearly** items are posted in their month (`Month (yearly)`), and Budget
-  shows the monthly amount to set aside.
+- **Yearly** items are posted in their month (`Month (yearly)`). To save up
+  for one, add a Savings subcategory (e.g. *Yearly costs*) and a monthly
+  Recurring transfer to it.
 - Stop one by unticking *Active* or setting an End date. Past rows stay.
 - Card payments are recorded on the **charge date**, not the bank debit date.
 
@@ -160,9 +162,11 @@ as positive numbers. A regular salary goes in **Recurring**; the starter one is
 
 - Income is not spending, and its Categories amount is the expected monthly
   income, not a budget.
-- Dashboard: *Income*, *Savings rate* (saved ÷ income) and *Left over*
-  (income − spent − saved), plus an *Income vs. expenses* chart by month.
-  The same figures for the selected month's whole year are under the monthly ones. Monthly: *Income* and *Left over* columns.
+- Dashboard: *Income*, *Savings rate* (saved ÷ income), *Fixed-cost ratio* (fixed ÷ income) and *Left over*
+  (income − spent − saved), plus an *Income vs. expenses* chart by month
+  whose lines show expenses and savings as a share of income (right axis).
+  The same figures for the selected month's whole year are under the monthly ones. Monthly: *Income*, *Left over*,
+  *Expenses %* and *Savings %* columns.
 - The **Income** tab: expected vs received per subcategory, and whether this
   month's fixed income (e.g. salary) was posted and confirmed.
 
@@ -263,8 +267,8 @@ added to Transactions right away, with Source = Form.
 
 ## Rebuilding
 
-*App → Rebuild summary tabs* recreates Dashboard, Income, Savings, Budget
-and Monthly from scratch. Running `setup` again is safe too: data tabs are only created
+*App → Rebuild summary tabs* recreates Dashboard, By category, Monthly,
+Budget, Income and Savings from scratch. Running `setup` again is safe too: data tabs are only created
 when missing, never overwritten.
 
 ## Third-party apps

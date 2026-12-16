@@ -24,7 +24,9 @@ const EXPORTED = [
   // Sample.gs
   'SAMPLE', 'sampleRows_',
   // Summaries.gs
-  'DASHBOARD_KPIS', 'DASHBOARD_YEAR_KPIS',
+  'MONTHLY_COLS', 'DASHBOARD_KPIS', 'DASHBOARD_YEAR_KPIS', 'DASHBOARD_UP_IS_GOOD',
+  'DASHBOARD_UP_IS_BAD', 'DASHBOARD_NOT_PREVIOUS', 'firstExpenseCategory_', 'signedFormat_',
+  'monthSummaryRow_', 'categoryTree_',
   // Transactions.gs
   'transactionRow_', 'runsOf_',
   // Util.gs

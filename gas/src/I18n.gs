@@ -20,6 +20,7 @@ const MESSAGES = {
       savings: 'Savings',
       budget: 'Budget',
       monthly: 'Monthly',
+      byCategory: 'By category',
       transactions: 'Transactions',
       recurring: 'Recurring',
       categories: 'Categories',
@@ -163,7 +164,7 @@ const MESSAGES = {
       list: 'Category list (auto)',
       budgetNote:
         'The amount for each month. ' +
-        'For expenses it is the budget for variable costs (not fixed costs), for savings the target, ' +
+        'For expenses it is the budget, fixed costs included, for savings the target, ' +
         'and for income the expected amount.',
       typeNote:
         'Blank counts as Expense. ' +
@@ -199,16 +200,24 @@ const MESSAGES = {
       },
     },
     monthly: {
-      headers: ['Month', 'Income', 'Expenses', 'Fixed', 'Variable', 'Fixed %', 'Savings', 'Left over'],
+      headers: ['Month', 'Income', 'Expenses', 'Fixed', 'Variable', 'Fixed %', 'Savings', 'Left over', 'Expenses %', 'Savings %'],
       total: 'Total',
+      categoryTitle: 'Categories',
+      categoryChartTitle: 'Spending by category',
+      subcategoryTitle: 'Subcategories',
+      noSubcategory: '(none)',
+      subcategoryChartTitle: 'Spending by subcategory (selected category)',
+    },
+    byCategory: {
+      headers: ['Category', 'Spent', 'Budget', 'Remaining', '% used'],
+      pieTitle: 'Expense breakdown by category (selected month)',
     },
     budget: {
-      setAside: 'Monthly set-aside (yearly costs)',
       fixedTitle: 'Fixed costs',
       fixedHeaders: ['Name', 'Billing day', 'Expected', 'Posted', 'Status'],
       nothingDue: 'No fixed costs due this month',
-      variableTitle: 'Variable costs',
-      variableHeaders: ['Category', 'Budget', 'Actual', 'Remaining', '% used'],
+      byCategoryTitle: 'By category',
+      byCategoryHeaders: ['Category', 'Budget', 'Spent', 'Remaining', '% used'],
     },
     income: {
       byCategoryTitle: 'Income (by subcategory)',
@@ -231,18 +240,20 @@ const MESSAGES = {
         fixed: 'Fixed costs',
         variable: 'Variable costs',
         fixedRatio: 'Fixed-cost ratio',
-        budget: 'Budget (variable)',
-        budgetRemaining: 'Budget remaining (variable)',
+        budget: 'Budget',
+        budgetRemaining: 'Budget remaining',
         saved: 'Saved',
         savingsRate: 'Savings rate',
         leftOver: 'Left over (income − spent − saved)',
-        setAside: 'Monthly set-aside (yearly costs)',
         unconfirmed: 'Unconfirmed transactions (all months)',
       },
-      categoryHeaders: ['Category', 'Spent'],
-      categoryExpenseChartTitle: 'Expense breakdown by category (selected month)',
+      monthTitle: 'Month',
+      yearTitle: 'Year',
+      change: 'vs. previous month',
       incomeChartTitle: 'Income vs. expenses (income, expenses, savings)',
       fixedAndVariableChartTitle: 'Expense breakdown (fixed, variable)',
+      paceChartTitle: 'Spending pace (selected month, fixed costs included)',
+      paceHeaders: ['Day', 'Spent so far', 'Budget pace'],
     },
   },
 
@@ -253,6 +264,7 @@ const MESSAGES = {
       savings: '貯蓄',
       budget: '予算',
       monthly: '月別',
+      byCategory: 'カテゴリ別',
       transactions: '取引明細',
       recurring: '定期',
       categories: 'カテゴリ',
@@ -394,7 +406,7 @@ const MESSAGES = {
       list: 'カテゴリ一覧（自動）',
       budgetNote:
         '月ごとの金額を設定します。' +
-        '支出は変動費（固定費を除く）の予算、貯蓄は目標額、収入は見込み額として扱われます。',
+        '支出は固定費を含む予算、貯蓄は目標額、収入は見込み額として扱われます。',
       typeNote:
         '空欄の場合は「支出」として扱われます。' +
         '貯蓄（預金・投資など）と収入（給与・賞与など）は、支出に含まれず別に集計されます。' +
@@ -426,16 +438,24 @@ const MESSAGES = {
       },
     },
     monthly: {
-      headers: ['月', '収入', '支出', '固定費', '変動費', '固定費率', '貯蓄', '収支'],
+      headers: ['月', '収入', '支出', '固定費', '変動費', '固定費率', '貯蓄', '収支', '支出率', '貯蓄率'],
       total: '合計',
+      categoryTitle: 'カテゴリ',
+      categoryChartTitle: 'カテゴリ別支出',
+      subcategoryTitle: 'サブカテゴリ',
+      noSubcategory: '（なし）',
+      subcategoryChartTitle: 'サブカテゴリ別支出（選択カテゴリ）',
+    },
+    byCategory: {
+      headers: ['カテゴリ', '支出', '予算', '残り', '消化率'],
+      pieTitle: 'カテゴリ別支出内訳（選択月）',
     },
     budget: {
-      setAside: '月次積立額（年払い）',
       fixedTitle: '固定費',
       fixedHeaders: ['名前', '請求日', '見込み', '計上済み', '状態'],
       nothingDue: '今月予定の固定費はありません',
-      variableTitle: '変動費',
-      variableHeaders: ['カテゴリ', '予算', '実績', '残り', '消化率'],
+      byCategoryTitle: 'カテゴリ別',
+      byCategoryHeaders: ['カテゴリ', '予算', '支出', '残り', '消化率'],
     },
     income: {
       byCategoryTitle: '収入（サブカテゴリ別）',
@@ -458,18 +478,20 @@ const MESSAGES = {
         fixed: '固定費',
         variable: '変動費',
         fixedRatio: '固定費率',
-        budget: '予算（変動費）',
-        budgetRemaining: '予算残額（変動費）',
+        budget: '予算',
+        budgetRemaining: '予算残額',
         saved: '貯蓄額',
         savingsRate: '貯蓄率',
         leftOver: '収支（収入 − 支出 − 貯蓄）',
-        setAside: '月次積立額（年払い）',
         unconfirmed: '未確定の取引明細（全期間）',
       },
-      categoryHeaders: ['カテゴリ', '支出'],
-      categoryExpenseChartTitle: 'カテゴリ別支出内訳（選択月）',
+      monthTitle: '月次',
+      yearTitle: '年次',
+      change: '前月比',
       incomeChartTitle: '収支バランス（収入・支出・貯蓄）',
       fixedAndVariableChartTitle: '支出内訳（固定費・変動費）',
+      paceChartTitle: '支出ペース（選択月・固定費込み）',
+      paceHeaders: ['日', '支出累計', '予算ペース'],
     },
   },
 };

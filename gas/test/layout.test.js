@@ -9,10 +9,11 @@ test('headers match the column layout', () => {
     const m = gas.MESSAGES[lang];
     assert.equal(m.transactions.headers.length, gas.TX.CONFIRMED, lang);
     assert.equal(m.recurring.headers.length, gas.RC_COLS, lang);
-    assert.equal(m.monthly.headers.length, 8, lang);
+    assert.equal(m.monthly.headers.length, gas.MONTHLY_COLS, lang);
     assert.equal(m.categories.headers.length, 4, lang);
     assert.equal(m.budget.fixedHeaders.length, 5, lang);
-    assert.equal(m.budget.variableHeaders.length, 5, lang);
+    assert.equal(m.budget.byCategoryHeaders.length, 5, lang);
+    assert.equal(m.byCategory.headers.length, 5, lang);
     ['income', 'savings'].forEach((tab) => {
       assert.equal(m[tab].byCategoryHeaders.length, 5, `${lang}.${tab}`);
       assert.equal(m[tab].recurringHeaders.length, 5, `${lang}.${tab}`);
@@ -31,12 +32,12 @@ test('both data tabs keep category, subcategory, account and paid-by adjacent', 
 });
 
 test('the yearly dashboard figures are monthly ones that make sense for a year', () => {
-  // They reuse the monthly labels and formulas; budget, set-aside and unconfirmed are per month.
+  // They reuse the monthly labels and formulas; budget and unconfirmed are per month.
   gas.DASHBOARD_YEAR_KPIS.forEach((key) => assert.ok(gas.DASHBOARD_KPIS.includes(key), key));
   // Figures worked out from other figures need those in the same block.
-  const needs = { variable: ['spent', 'fixed'], fixedRatio: ['spent', 'fixed'],
+  const needs = { variable: ['spent', 'fixed'], fixedRatio: ['income', 'fixed'],
     savingsRate: ['income', 'saved'], leftOver: ['income', 'spent', 'saved'],
-    budgetRemaining: ['budget', 'variable'] };
+    budgetRemaining: ['budget', 'spent'] };
   [gas.DASHBOARD_KPIS, gas.DASHBOARD_YEAR_KPIS].forEach((keys) => {
     keys.filter((key) => needs[key]).forEach((key) => {
       needs[key].forEach((dep) => assert.ok(keys.includes(dep), `${key} needs ${dep}`));
