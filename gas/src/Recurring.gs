@@ -123,6 +123,8 @@ function isDue_(r, year, month) {
   if (r.startKey && r.startKey > key) return false;
   if (r.endKey && r.endKey < key) return false;
   if (r.frequency === 'monthly') return true;
+  if (r.frequency === 'oddMonths') return month % 2 === 1;
+  if (r.frequency === 'evenMonths') return month % 2 === 0;
   if (r.frequency === 'yearly') return r.month === month;
   return false;
 }

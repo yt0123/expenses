@@ -154,6 +154,10 @@ function buildRecurring_(ctx, sh) {
 
   styleHeader_(sh.getRange(1, 1, 1, RC_COLS));
   sh.setFrozenRows(1);
+  fitColumns_(sh, m.recurring.headers);
+  // Frequency holds labels longer than its header (隔月（奇数月）).
+  sh.setColumnWidth(RC.FREQUENCY, Math.max(...[m.recurring.headers[RC.FREQUENCY - 1]]
+    .concat(Object.values(m.frequency)).map(headerWidth_)));
   sh.setColumnWidth(RC.NAME, 160);
   applySubcategoryCheck_(ctx, sh, RC.CATEGORY);
   sh.getRange(1, RC.ID).setNote(m.recurring.notes.id);
@@ -184,6 +188,7 @@ function buildTransactions_(ctx, sh) {
   styleHeader_(sh.getRange(1, 1, 1, TX.KIND));
   sh.getRange('I:L').setFontColor('#888888');
   sh.setFrozenRows(1);
+  fitColumns_(sh, m.transactions.headers.concat(m.transactions.month, m.transactions.kind));
   sh.setColumnWidth(TX.MEMO, 220);
   applySubcategoryCheck_(ctx, sh, TX.CATEGORY);
   sh.getRange(1, TX.SOURCE).setNote(m.transactions.notes.source);

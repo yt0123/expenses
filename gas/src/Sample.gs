@@ -5,7 +5,7 @@
  *
  * categories: [category, subcategory, monthly budget or savings target, type?];
  * type is 'expense' (default) | 'savings' | 'income'.
- * recurring: frequency is 'monthly' | 'yearly', type is 'fixed' | 'variable';
+ * recurring: frequency is 'monthly' | 'oddMonths' | 'evenMonths' | 'yearly', type is 'fixed' | 'variable';
  * they are translated through MESSAGES when written.
  * transactions: [day of month, amount, category, subcategory, account, memo].
  * Amounts are in the language's default currency (LANGUAGE_DEFAULTS in I18n.gs).
@@ -52,6 +52,7 @@ const SAMPLE = {
       { name: 'Rent', amount: 1800, category: 'Housing', subcategory: 'Rent', account: 'Bank', day: 1, frequency: 'monthly', type: 'fixed' },
       { name: 'Electricity', amount: 90, category: 'Utilities', subcategory: 'Electricity', account: 'Credit card', day: 20, frequency: 'monthly', type: 'variable' },
       { name: 'Gas', amount: 50, category: 'Utilities', subcategory: 'Gas', account: 'Credit card', day: 20, frequency: 'monthly', type: 'variable' },
+      { name: 'Water', amount: 70, category: 'Utilities', subcategory: 'Water', account: 'Credit card', day: 20, frequency: 'evenMonths', type: 'variable' },
       { name: 'Mobile phone', amount: 45, category: 'Communication', subcategory: 'Mobile', account: 'Credit card', day: 10, frequency: 'monthly', type: 'fixed' },
       { name: 'Home internet', amount: 60, category: 'Communication', subcategory: 'Internet', account: 'Credit card', day: 5, frequency: 'monthly', type: 'fixed' },
       { name: 'Streaming', amount: 15.49, category: 'Subscriptions', subcategory: 'Streaming', account: 'Credit card', day: 15, frequency: 'monthly', type: 'fixed' },
@@ -115,6 +116,7 @@ const SAMPLE = {
       { name: '家賃', amount: 120000, category: '住居', subcategory: '家賃', account: '銀行口座', day: 27, frequency: 'monthly', type: 'fixed' },
       { name: '電気代', amount: 8000, category: '水道光熱費', subcategory: '電気', account: 'クレジットカード', day: 20, frequency: 'monthly', type: 'variable' },
       { name: 'ガス代', amount: 5000, category: '水道光熱費', subcategory: 'ガス', account: 'クレジットカード', day: 20, frequency: 'monthly', type: 'variable' },
+      { name: '水道代', amount: 6000, category: '水道光熱費', subcategory: '水道', account: 'クレジットカード', day: 20, frequency: 'evenMonths', type: 'variable' },
       { name: '携帯電話', amount: 3000, category: '通信費', subcategory: '携帯電話', account: 'クレジットカード', day: 10, frequency: 'monthly', type: 'fixed' },
       { name: 'インターネット', amount: 5000, category: '通信費', subcategory: 'インターネット', account: 'クレジットカード', day: 5, frequency: 'monthly', type: 'fixed' },
       { name: '動画配信', amount: 1590, category: 'サブスクリプション', subcategory: '動画配信', account: 'クレジットカード', day: 15, frequency: 'monthly', type: 'fixed' },
@@ -172,19 +174,25 @@ function addSampleTransactions_(ctx) {
   tx.getRange(2, 1, tx.getLastRow() - 1, TX.CONFIRMED).sort(TX.DATE);
 }
 
+/** Menu: deletes the sample rows (memo ending in the tag), after asking. */
 function deleteSampleTransactions() {
   const ctx = context_(SpreadsheetApp.getActive());
   const tx = ctx.sheet('transactions');
   const last = tx.getLastRow();
-  let deleted = 0;
-  if (last > 1) {
-    const memos = tx.getRange(2, TX.MEMO, last - 1, 1).getValues();
-    for (let i = memos.length - 1; i >= 0; i--) {
-      if (String(memos[i][0]).endsWith(ctx.seed.tag)) {
-        tx.deleteRow(2 + i);
-        deleted++;
-      }
-    }
+  const rows = last > 1 ? sampleRows_(tx.getRange(2, TX.MEMO, last - 1, 1).getValues(), ctx.seed.tag) : [];
+  if (rows.length) {
+    const ui = SpreadsheetApp.getUi();
+    const answer = ui.alert(ctx.ui.menu.deleteSamples, ctx.ui.confirm.deleteSamples(rows.length, ctx.seed.tag),
+      ui.ButtonSet.OK_CANCEL);
+    if (answer !== ui.Button.OK) return;
+    rows.slice().reverse().forEach((i) => tx.deleteRow(2 + i)); // bottom first, so the rest keep their place
   }
-  ctx.ss.toast(ctx.ui.toast.deleted(deleted), ctx.ui.toast.title);
+  ctx.ss.toast(ctx.ui.toast.deleted(rows.length), ctx.ui.toast.title);
+}
+
+// ---------------------------------------------------------------- pure parts (tested)
+
+/** Indexes (0 = row 2) of the memos ([[memo], …]) that end in `tag`. */
+function sampleRows_(memos, tag) {
+  return memos.flatMap(([memo], i) => (String(memo).endsWith(tag) ? [i] : []));
 }

@@ -52,3 +52,10 @@ test('parseAmount_ accepts separators and currency signs', () => {
   assert.equal(gas.parseAmount_('１，２００'), 1200);
   assert.ok(Number.isNaN(gas.parseAmount_('合計')));
 });
+
+test('headerWidth_ fits the header text, with room, but never below the default', () => {
+  assert.equal(gas.headerWidth_('ID'), 100);
+  assert.equal(gas.headerWidth_('支払者・受取人'), 7 * 14 + 16);
+  assert.equal(gas.headerWidth_('Paid / received by'), 18 * 8 + 16);
+  assert.equal(gas.headerWidth_('月（年払い）'), 6 * 14 + 16); // full-width brackets count as wide
+});

@@ -14,7 +14,7 @@ The book inside LINE, with three tabs:
 | Add | `line/add/` | A form for one transaction: amount, category, account, date and memo |
 | Receipt | `line/scan/` | Take or pick a photo of a receipt; Gemini reads the date, amount and shop into the Add form to check |
 
-Rows get Source = LINE and Paid by = the member who added them. Each page
+Rows get Source = LINE and Paid / received by = the member who added them. Each page
 opens directly from its own link, e.g. `https://miniapp.line.me/<LIFF ID>/add`.
 
 ## How it works

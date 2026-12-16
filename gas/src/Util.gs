@@ -58,6 +58,15 @@ function styleHeader_(range) {
   range.setFontWeight('bold').setBackground('#eef1f5').setVerticalAlignment('middle');
 }
 
+/**
+ * Widens columns 1, 2, … so their `headers` are not cut off (headerWidth_).
+ * Worked out from the text: Sheets' autoResizeColumns goes by the data
+ * below the frozen header, and a new tab has none.
+ */
+function fitColumns_(sh, headers) {
+  headers.forEach((header, i) => sh.setColumnWidth(i + 1, headerWidth_(header)));
+}
+
 function setRule_(sh, a1, rule) {
   sh.getRange(a1).setDataValidation(rule);
 }
@@ -113,4 +122,22 @@ function readRows_(sh, width) {
   const last = sh.getLastRow();
   if (last < 2) return [];
   return sh.getRange(2, 1, last - 1, width).getValues().filter((row) => row[0] !== '');
+}
+
+// ---------------------------------------------------------------- pure parts (tested)
+
+/** Sheets' default column width: fitted columns are never made narrower than this. */
+const MIN_COLUMN_WIDTH = 100;
+/** Width in pixels of one character of a bold 10pt header: full-width (CJK) or not. */
+const WIDE_CHAR_WIDTH = 14;
+const NARROW_CHAR_WIDTH = 8;
+/** Room on both sides of the header text, together. */
+const COLUMN_MARGIN = 16;
+const WIDE_CHAR = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/;
+
+/** The width that fits `text` as a header, with room, never narrower than the default. */
+function headerWidth_(text) {
+  const textWidth = [...String(text)]
+    .reduce((sum, ch) => sum + (WIDE_CHAR.test(ch) ? WIDE_CHAR_WIDTH : NARROW_CHAR_WIDTH), 0);
+  return Math.max(MIN_COLUMN_WIDTH, textWidth + COLUMN_MARGIN);
 }

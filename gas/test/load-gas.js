@@ -6,16 +6,34 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const EXPORTED = [
-  'MESSAGES', 'SAMPLE', 'LANGUAGE_DEFAULTS', 'CURRENCIES', 'TX', 'RC', 'RC_COLS',
+  // Api.gs
+  'apiClients_', 'handleApi_', 'apiEntry_', 'summarizeMonth_',
+  // DataTabs.gs
+  'CURRENCIES', 'TX', 'RC', 'RC_COLS', 'categoryTypeCheckFormula_', 'subcategoryCheckFormula_',
+  // Form.gs
+  'FORM_ITEMS', 'categoryChoices_', 'entryFromForm_',
+  // I18n.gs
+  'MESSAGES', 'LANGUAGE_DEFAULTS', 'langOf_',
+  // Import.gs
+  'jsonForHtml_', 'parseCsv_', 'parseDate_', 'ymdKey_', 'normalizeText_', 'guessMapping_',
+  'statementEntries_', 'matchExisting_',
+  // Receipt.gs
+  'receiptFromJson_', 'receiptEntries_',
+  // Recurring.gs
+  'isDue_', 'chargeDay_',
+  // Sample.gs
+  'SAMPLE', 'sampleRows_',
+  // Summaries.gs
   'DASHBOARD_KPIS', 'DASHBOARD_YEAR_KPIS',
-  'colNumber_', 'langOf_',
-  'isDue_', 'chargeDay_', 'addMonths_', 'monthKeyOf_', 'colLetter_', 'codeOf_', 'roundMoney_',
+  // Transactions.gs
   'transactionRow_', 'runsOf_',
-  'FORM_ITEMS', 'categoryChoices_', 'entryFromForm_', 'parseAmount_',
-  'categoryTypeCheckFormula_', 'subcategoryCheckFormula_', 'parseCsv_', 'parseDate_', 'normalizeText_', 'guessMapping_', 'statementEntries_',
-  'matchExisting_', 'jsonForHtml_',
-  'geminiText_', 'receiptFromJson_', 'receiptEntries_',
-  'lineMemberFor_', 'apiEntry_', 'summarizeMonth_', 'ymdKey_', 'handleApi_', 'apiClients_',
+  // Util.gs
+  'codeOf_', 'addMonths_', 'monthKeyOf_', 'roundMoney_', 'colNumber_', 'colLetter_', 'parseAmount_',
+  'headerWidth_',
+  // adapters/Gemini.gs
+  'geminiText_',
+  // adapters/Line.gs
+  'lineMemberFor_',
 ];
 
 function loadGas() {

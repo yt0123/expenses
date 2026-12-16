@@ -187,6 +187,8 @@ function addRecurringHelper_(ctx, sh) {
     const due =
       `AND(${R}$N${k}=TRUE,` +
       `OR(${R}$I${k}="${m.frequency.monthly}",` +
+        `AND(${R}$I${k}="${m.frequency.oddMonths}",ISODD(MONTH($AA$2))),` +
+        `AND(${R}$I${k}="${m.frequency.evenMonths}",ISEVEN(MONTH($AA$2))),` +
         `AND(${R}$I${k}="${m.frequency.yearly}",${R}$J${k}=MONTH($AA$2))),` +
       `OR(${R}$K${k}="",${R}$K${k}<=EOMONTH($AA$2,0)),` +
       `OR(${R}$L${k}="",${R}$L${k}>=$AA$2))`;

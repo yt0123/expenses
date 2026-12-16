@@ -11,6 +11,10 @@ test('isDue_ handles frequency, active flag and start/end months', () => {
   assert.equal(gas.isDue_({ ...monthly, frequency: null }, 2026, 12), false);
   assert.equal(gas.isDue_({ active: true, frequency: 'yearly', month: 12 }, 2026, 12), true);
   assert.equal(gas.isDue_({ active: true, frequency: 'yearly', month: 4 }, 2026, 12), false);
+  assert.equal(gas.isDue_({ active: true, frequency: 'oddMonths' }, 2026, 1), true);
+  assert.equal(gas.isDue_({ active: true, frequency: 'oddMonths' }, 2026, 12), false);
+  assert.equal(gas.isDue_({ active: true, frequency: 'evenMonths' }, 2026, 12), true);
+  assert.equal(gas.isDue_({ active: true, frequency: 'evenMonths' }, 2026, 11), false);
   assert.equal(gas.isDue_({ ...monthly, startKey: '2027-01' }, 2026, 12), false);
   assert.equal(gas.isDue_({ ...monthly, startKey: '2026-12' }, 2026, 12), true);
   assert.equal(gas.isDue_({ ...monthly, endKey: '2026-11' }, 2026, 12), false);

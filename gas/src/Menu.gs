@@ -83,6 +83,7 @@ function rebuildSummaries_(ctx) {
   applyCategoryTypeCheck_(ctx);
   applySubcategoryCheck_(ctx, ctx.sheet('transactions'), TX.CATEGORY);
   applySubcategoryCheck_(ctx, ctx.sheet('recurring'), RC.CATEGORY);
+  setRecurringRules_(ctx, ctx.sheet('recurring')); // e.g. new Frequency options
   // Formula-only tabs, rebuilt from scratch. Dashboard last: its charts read Monthly.
   const builders = {
     monthly: buildMonthly_,

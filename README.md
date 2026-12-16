@@ -118,7 +118,7 @@ are not converted. To add a currency, add it to `CURRENCIES` in
 | Recurring | Templates for recurring items: fixed costs, savings transfers, salary | Yes |
 | Categories | Categories, subcategories, type (Expense / Savings / Income), monthly budget, savings target or expected income | Yes |
 | Accounts | Payment methods | Yes |
-| Settings | Members ("Paid by"), currency, entry form link | Yes |
+| Settings | Members ("Paid / received by"), currency, entry form link | Yes |
 | LINE settings | Members' LINE IDs; added by *App → Set up LINE mini app…* | Yes |
 
 ## Fixed costs
@@ -128,6 +128,8 @@ are not converted. To add a currency, add it to `CURRENCIES` in
   `Source = Recurring`. Posting twice in a month never duplicates.
 - **Variable** items (electricity, gas) are posted as estimates with
   *Confirmed* unticked. Overwrite the amount and tick it when the bill comes.
+- **Odd months** / **Even months** items (e.g. water, billed every two
+  months) are posted only in January, March, … or February, April, ….
 - **Yearly** items are posted in their month (`Month (yearly)`), and Budget
   shows the monthly amount to set aside.
 - Stop one by unticking *Active* or setting an End date. Past rows stay.

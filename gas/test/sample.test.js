@@ -69,3 +69,9 @@ test('each language defaults to a known currency, and sample amounts fit it', ()
   assert.equal(gas.LANGUAGE_DEFAULTS.ja.font, 'Noto Sans JP');
   assert.equal(gas.LANGUAGE_DEFAULTS.en.font, 'Noto Sans');
 });
+
+test('sampleRows_ finds the rows whose memo ends in the tag', () => {
+  const memos = [['Lunch (sample)'], ['Lunch'], [''], ['(sample) first'], [1200], ['Rent (sample)']];
+  assert.deepEqual([...gas.sampleRows_(memos, '(sample)')], [0, 5]);
+  assert.deepEqual([...gas.sampleRows_([], '(sample)')], []);
+});

@@ -28,7 +28,7 @@ const MESSAGES = {
       lineSettings: 'LINE settings',
     },
     source: { manual: 'Manual', recurring: 'Recurring', import: 'Import', form: 'Form', line: 'LINE', receipt: 'Receipt' },
-    frequency: { monthly: 'Monthly', yearly: 'Yearly' },
+    frequency: { monthly: 'Monthly', oddMonths: 'Odd months', evenMonths: 'Even months', yearly: 'Yearly' },
     amountType: { fixed: 'Fixed', variable: 'Variable' },
     status: { notPosted: 'Not posted', unconfirmed: 'Unconfirmed', ok: 'OK' },
     picker: {
@@ -60,6 +60,9 @@ const MESSAGES = {
       formReady: (url) =>
         `The entry form is updated.\n\n${url}\n\n` +
         'The link is also saved on the Settings tab.\nIf you edit the linked data, run this again to apply it.',
+    },
+    confirm: {
+      deleteSamples: (n, tag) => `Delete ${n} row(s) whose memo ends in "${tag}" from Transactions?`,
     },
     errors: {
       otherLanguage: (bookLanguage) =>
@@ -170,7 +173,7 @@ const MESSAGES = {
     },
     recurring: {
       headers: [
-        'ID', 'Name', 'Amount', 'Category', 'Subcategory', 'Account', 'Paid by',
+        'ID', 'Name', 'Amount', 'Category', 'Subcategory', 'Account', 'Paid / received by',
         'Billing / payment day', 'Frequency', 'Month (yearly)', 'Start', 'End', 'Amount type', 'Active',
       ],
       notes: {
@@ -185,7 +188,7 @@ const MESSAGES = {
     },
     transactions: {
       headers: [
-        'Date', 'Amount', 'Category', 'Subcategory', 'Account', 'Paid by',
+        'Date', 'Amount', 'Category', 'Subcategory', 'Account', 'Paid / received by',
         'Shop / Memo', 'Source', 'Recurring ID', 'Confirmed',
       ],
       month: 'Month',
@@ -258,7 +261,7 @@ const MESSAGES = {
       lineSettings: 'LINE設定',
     },
     source: { manual: '手動入力', recurring: '定期', import: 'インポート', form: 'フォーム', line: 'LINE', receipt: 'レシート' },
-    frequency: { monthly: '毎月', yearly: '毎年' },
+    frequency: { monthly: '毎月', oddMonths: '隔月（奇数月）', evenMonths: '隔月（偶数月）', yearly: '毎年' },
     amountType: { fixed: '定額', variable: '変動' },
     status: { notPosted: '未計上', unconfirmed: '未確定', ok: '確定' },
     picker: {
@@ -290,6 +293,9 @@ const MESSAGES = {
       formReady: (url) =>
         `入力フォームを更新しました。\n\n${url}\n\n` +
         'リンクは設定タブにも保存されています。\n連動データを編集した場合は、再実行で反映されます。',
+    },
+    confirm: {
+      deleteSamples: (n, tag) => `取引明細から、メモが「${tag}」で終わる${n}件を削除しますか？`,
     },
     errors: {
       otherLanguage: (bookLanguage) =>
@@ -396,7 +402,7 @@ const MESSAGES = {
     },
     recurring: {
       headers: [
-        'ID', '名前', '金額', 'カテゴリ', 'サブカテゴリ', '支払方法', '支払者',
+        'ID', '名前', '金額', 'カテゴリ', 'サブカテゴリ', '支払・受取方法', '支払者・受取人',
         '請求日・支払日', '頻度', '月（年払い）', '開始日', '終了日', '金額タイプ', '有効',
       ],
       notes: {
@@ -409,7 +415,7 @@ const MESSAGES = {
     },
     transactions: {
       headers: [
-        '日付', '金額', 'カテゴリ', 'サブカテゴリ', '支払方法', '支払者',
+        '日付', '金額', 'カテゴリ', 'サブカテゴリ', '支払・受取方法', '支払者・受取人',
         '店名・メモ', '入力元', '定期ID', '確定',
       ],
       month: '月',
