@@ -12,7 +12,7 @@ const EXPORTED = [
   'isDue_', 'chargeDay_', 'addMonths_', 'monthKeyOf_', 'colLetter_', 'codeOf_', 'roundMoney_',
   'transactionRow_', 'runsOf_',
   'FORM_ITEMS', 'categoryChoices_', 'entryFromForm_', 'parseAmount_',
-  'parseCsv_', 'parseDate_', 'normalizeText_', 'guessMapping_', 'statementEntries_',
+  'categoryTypeCheckFormula_', 'subcategoryCheckFormula_', 'parseCsv_', 'parseDate_', 'normalizeText_', 'guessMapping_', 'statementEntries_',
   'matchExisting_', 'jsonForHtml_',
   'geminiText_', 'receiptFromJson_', 'receiptEntries_',
   'lineMemberFor_', 'apiEntry_', 'summarizeMonth_', 'ymdKey_', 'handleApi_', 'apiClients_',

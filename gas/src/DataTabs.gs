@@ -97,6 +97,44 @@ function buildCategories_(ctx, sh) {
   sh.getRange('C1').setNote(m.categories.budgetNote);
   sh.getRange('D1').setNote(m.categories.typeNote);
   setRule_(sh, 'D2:D', listOf_(Object.values(m.categoryType)));
+  applyCategoryTypeCheck_(ctx);
+}
+
+/**
+ * Turns Categories rows red when their type differs from the first row of the
+ * same category: only that one counts (Transactions looks it up with VLOOKUP).
+ * Replaces its own earlier rule, so it can run again on an existing book.
+ */
+function applyCategoryTypeCheck_(ctx) {
+  const sh = ctx.sheet('categories');
+  setWarningRule_(sh, categoryTypeCheckFormula_(ctx.m.categoryType.expense), 'A2:D');
+}
+
+/**
+ * Turns a Subcategory cell (the column after `categoryCol`) red when it is not
+ * listed under that row's Category on Categories. For Transactions and
+ * Recurring: their dropdown offers every subcategory, since Sheets has no
+ * dropdown that depends on another cell.
+ */
+function applySubcategoryCheck_(ctx, sh, categoryCol) {
+  const category = colLetter_(categoryCol);
+  const subcategory = colLetter_(categoryCol + 1);
+  setWarningRule_(sh, subcategoryCheckFormula_(ctx.ref('categories'), category, subcategory),
+    `${subcategory}2:${subcategory}`);
+}
+
+/**
+ * Adds a red rule for `formula` on `a1`, replacing an earlier rule with the
+ * same formula and keeping every other, so it can run again on an existing tab.
+ */
+function setWarningRule_(sh, formula, a1) {
+  const others = sh.getConditionalFormatRules().filter((rule) => {
+    const condition = rule.getBooleanCondition();
+    return !(condition && condition.getCriteriaValues()[0] === formula);
+  });
+  sh.setConditionalFormatRules(others.concat(
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formula)
+      .setBackground('#f8d0d0').setFontColor('#a11').setRanges([sh.getRange(a1)]).build()));
 }
 
 function buildRecurring_(ctx, sh) {
@@ -117,6 +155,7 @@ function buildRecurring_(ctx, sh) {
   styleHeader_(sh.getRange(1, 1, 1, RC_COLS));
   sh.setFrozenRows(1);
   sh.setColumnWidth(RC.NAME, 160);
+  applySubcategoryCheck_(ctx, sh, RC.CATEGORY);
   sh.getRange(1, RC.ID).setNote(m.recurring.notes.id);
   sh.getRange(1, RC.DAY).setNote(m.recurring.notes.day);
   sh.getRange(1, RC.MONTH).setNote(m.recurring.notes.month);
@@ -146,6 +185,7 @@ function buildTransactions_(ctx, sh) {
   sh.getRange('I:L').setFontColor('#888888');
   sh.setFrozenRows(1);
   sh.setColumnWidth(TX.MEMO, 220);
+  applySubcategoryCheck_(ctx, sh, TX.CATEGORY);
   sh.getRange(1, TX.SOURCE).setNote(m.transactions.notes.source);
   sh.getRange(1, TX.CONFIRMED).setNote(m.transactions.notes.confirmed);
 }
@@ -176,4 +216,26 @@ function setRecurringRules_(ctx, sh) {
   setRule_(sh, 'J2:J', SpreadsheetApp.newDataValidation().requireNumberBetween(1, 12).build());
   setRule_(sh, 'K2:L', SpreadsheetApp.newDataValidation().requireDate().build());
   setRule_(sh, 'M2:M', listOf_(Object.values(m.amountType)));
+}
+
+// ---------------------------------------------------------------- pure parts (tested)
+
+/**
+ * The Categories rule (for A2:D, relative to row 2): the row has a category,
+ * and its type (blank counts as `expense`) is not the type of the category's
+ * first row.
+ */
+function categoryTypeCheckFormula_(expense) {
+  const typeOf = (cell) => `IF(${cell}="","${expense}",${cell})`;
+  return `=AND($A2<>"",${typeOf('$D2')}<>${typeOf('VLOOKUP($A2,$A$2:$D,4,FALSE)')})`;
+}
+
+/**
+ * The Subcategory rule (relative to row 2): the row has a subcategory that is
+ * not listed with its category. Conditional formatting reaches other tabs
+ * only through INDIRECT; `categories` is ctx.ref('categories').
+ */
+function subcategoryCheckFormula_(categories, category, subcategory) {
+  const col = (letter) => `INDIRECT("${categories.replace(/"/g, '""')}$${letter}:$${letter}")`;
+  return `=AND($${subcategory}2<>"",COUNTIFS(${col('A')},$${category}2,${col('B')},$${subcategory}2)=0)`;
 }

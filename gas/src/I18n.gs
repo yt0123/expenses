@@ -165,7 +165,8 @@ const MESSAGES = {
       typeNote:
         'Blank counts as Expense. ' +
         'Savings (deposits, investments) and income (salary, bonus) are not counted as spending; ' +
-        'they are totalled separately. A category can have only one type.',
+        'they are totalled separately. A category can have only one type: rows whose type differs from ' +
+        "the category's first row turn red, and only the first row's type counts.",
     },
     recurring: {
       headers: [
@@ -391,7 +392,7 @@ const MESSAGES = {
       typeNote:
         '空欄の場合は「支出」として扱われます。' +
         '貯蓄（預金・投資など）と収入（給与・賞与など）は、支出に含まれず別に集計されます。' +
-        '1つのカテゴリに設定できる種類は1つです。',
+        '1つのカテゴリに設定できる種類は1つです。最初の行と種類が異なる行は赤くなり、最初の行の種類が使われます。',
     },
     recurring: {
       headers: [

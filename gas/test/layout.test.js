@@ -43,3 +43,18 @@ test('the yearly dashboard figures are monthly ones that make sense for a year',
     });
   });
 });
+
+test('the Categories type check compares each row with the first row of its category', () => {
+  assert.equal(gas.categoryTypeCheckFormula_('支出'),
+    '=AND($A2<>"",IF($D2="","支出",$D2)<>IF(VLOOKUP($A2,$A$2:$D,4,FALSE)="","支出",VLOOKUP($A2,$A$2:$D,4,FALSE)))');
+  // Column D is the type, as the formula assumes.
+  LANGS.forEach((lang) => assert.equal(gas.MESSAGES[lang].categories.headers.length, 4, lang));
+});
+
+test('the Subcategory check looks the pair up on Categories through INDIRECT', () => {
+  assert.equal(gas.subcategoryCheckFormula_("'カテゴリ'!", 'C', 'D'),
+    '=AND($D2<>"",COUNTIFS(INDIRECT("\'カテゴリ\'!$A:$A"),$C2,INDIRECT("\'カテゴリ\'!$B:$B"),$D2)=0)');
+  // Subcategory comes right after Category on both tabs, as the check assumes.
+  assert.equal(gas.TX.SUBCATEGORY, gas.TX.CATEGORY + 1);
+  assert.equal(gas.RC.SUBCATEGORY, gas.RC.CATEGORY + 1);
+});
