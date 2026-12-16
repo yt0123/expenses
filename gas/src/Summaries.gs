@@ -1,13 +1,15 @@
 /**
- * The formula-only summary tabs: Dashboard, Monthly, By category, Budget,
+ * The formula-only summary tabs: Dashboard, By category, Monthly, Budget,
  * Income and Savings. They are deleted and rebuilt by rebuildSummaries_.
  */
 
 const PCT = '0%';
 const POINTS_CHANGE = '+0" pt";-0" pt";0" pt"'; // a ratio's change, in percentage points
 const SLOTS = 40;           // rows reserved for categories / recurring items in summaries
+const ROW_HEIGHT = 21;      // px, Sheets' default row
 const CHART_HEIGHT = 340;   // px
-const CHART_ROWS = 18;      // rows a chart covers, with a margin (default rows are 21px)
+const CHART_ROWS = Math.ceil(CHART_HEIGHT / ROW_HEIGHT) + 1; // rows a chart covers, with a margin
+const PERIOD_LIST_COL = 'Z'; // hidden: the period dropdown's options, on every summary tab
 const MONTHLY_COLS = 10;    // Monthly's summary columns, A..J
 const MONTHLY_HEAD_ROW = 4; // Monthly's summary header; its months follow, then a total row
 
@@ -33,15 +35,26 @@ function spendingOnly_(ctx) { return onlyType_(ctx, 'expense'); }
 function savingsOnly_(ctx) { return onlyType_(ctx, 'savings'); }
 function incomeOnly_(ctx) { return onlyType_(ctx, 'income'); }
 
+/** Formula part: `num` ÷ `den`, blank when `den` is 0. */
+function ratio_(num, den) {
+  return `IF(${den}=0,"",${num}/${den})`;
+}
+
+/** Red text below 0 in `ranges`. */
+function negativeRule_(ranges) {
+  return SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0)
+    .setFontColor('#a11').setRanges(ranges).build();
+}
+
 /**
- * One month of Monthly's summary (A Month .. J Saved ÷ income, see
+ * One month of Monthly's summary (A Month .. J Savings %, see
  * buildMonthly_) for the month of the date formula `day`, in row `r`, its
  * first column being `firstCol`. The Dashboard keeps a copy for its charts.
  */
 function monthSummaryRow_(ctx, day, r, firstCol) {
   const T = ctx.ref('transactions');
   const spending = spendingOnly_(ctx);
-  const at = (letter) => `${colLetter_(colNumber_(firstCol) + colNumber_(letter) - 1)}${r}`;
+  const at = (letter) => `${shiftCol_(firstCol, letter)}${r}`;
   const month = `${T}$K:$K,$${at('A')}`;
   return [
     `=TEXT(${day},"yyyy-mm")`,
@@ -49,11 +62,11 @@ function monthSummaryRow_(ctx, day, r, firstCol) {
     `=SUMIFS(${T}$B:$B,${month},${spending})`,
     `=SUMIFS(${T}$B:$B,${month},${spending},${T}$H:$H,"${ctx.m.source.recurring}")`,
     `=${at('C')}-${at('D')}`,
-    `=IF(${at('B')}=0,"",${at('D')}/${at('B')})`,
+    `=${ratio_(at('D'), at('B'))}`,
     `=SUMIFS(${T}$B:$B,${month},${savingsOnly_(ctx)})`,
     `=${at('B')}-${at('C')}-${at('G')}`,
-    `=IF(${at('B')}=0,"",${at('C')}/${at('B')})`,
-    `=IF(${at('B')}=0,"",${at('G')}/${at('B')})`,
+    `=${ratio_(at('C'), at('B'))}`,
+    `=${ratio_(at('G'), at('B'))}`,
   ];
 }
 
@@ -63,7 +76,7 @@ function monthSummaryRow_(ctx, day, r, firstCol) {
  * percentages. Charts take their axis formats from these.
  */
 function formatMonthSummary_(ctx, sh, first, count, firstCol) {
-  const at = (letter) => colLetter_(colNumber_(firstCol) + colNumber_(letter) - 1);
+  const at = (letter) => shiftCol_(firstCol, letter);
   const rows = (letter) => `${at(letter)}${first}:${at(letter)}${first + count - 1}`;
   sh.getRange(`${at('B')}${first}:${at(colLetter_(MONTHLY_COLS))}${first + count - 1}`)
     .setNumberFormat(currency_(ctx).format);
@@ -73,13 +86,11 @@ function formatMonthSummary_(ctx, sh, first, count, firstCol) {
 function buildMonthly_(ctx, sh) {
   const { m } = ctx;
 
-  sh.getRange('A1').setValue(m.picker.year);
-  addPeriodPicker_(ctx, sh, 'year', 'AG');
-  sh.getRange('C1').setValue(m.picker.yearHint).setFontColor('#888888');
+  addPeriodHeader_(ctx, sh, 'year');
 
   // From MONTHLY_HEAD_ROW, after a blank row like the Income, Savings and Budget tabs:
-  // A Month | B Income | C Total spent | D Fixed | E Variable | F Fixed ÷ income | G Saved | H Left over
-  // | I Spent ÷ income | J Saved ÷ income, the 12 months, then a total row.
+  // A Month | B Income | C Expenses | D Fixed | E Variable | F Fixed % | G Savings | H Left over
+  // | I Expenses % | J Savings %, the 12 months, then a total row.
   const head = MONTHLY_HEAD_ROW;
   const first = head + 1;
   const total = first + 12;
@@ -91,14 +102,12 @@ function buildMonthly_(ctx, sh) {
   // Ratios in the total row are of the year's totals, not sums of the monthly ratios.
   sh.getRange(total, 1).setValue(m.monthly.total);
   const t = (letter) => `${letter}${total}`;
-  const ratioTotals = {
-    6: `=IF(${t('B')}=0,"",${t('D')}/${t('B')})`,
-    9: `=IF(${t('B')}=0,"",${t('C')}/${t('B')})`,
-    10: `=IF(${t('B')}=0,"",${t('G')}/${t('B')})`,
-  };
+  const ratioTotals = { F: ['D', 'B'], I: ['C', 'B'], J: ['G', 'B'] };
   const totals = [];
   for (let c = 2; c <= MONTHLY_COLS; c++) {
-    totals.push(ratioTotals[c] || `=SUM(${colLetter_(c)}${first}:${colLetter_(c)}${total - 1})`);
+    const col = colLetter_(c);
+    const ratio = ratioTotals[col];
+    totals.push(ratio ? `=${ratio_(t(ratio[0]), t(ratio[1]))}` : `=SUM(${col}${first}:${col}${total - 1})`);
   }
   sh.getRange(total, 2, 1, MONTHLY_COLS - 1).setFormulas([totals]);
 
@@ -110,10 +119,7 @@ function buildMonthly_(ctx, sh) {
   sh.getRange(rows('H')).setFontWeight('bold');
   sh.getRange(rows('B')).setFontColor('#1e7e34');
   sh.getRange(rows('G')).setFontColor('#1e6e8c');
-  sh.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0)
-      .setFontColor('#a11').setRanges([sh.getRange(`H${first}:H${total}`)]).build(),
-  ]);
+  sh.setConditionalFormatRules([negativeRule_([sh.getRange(`H${first}:H${total}`)])]);
   sh.setColumnWidths(2, 1 + CATEGORY_SLOTS, 110);
 
   const categories = addByCategoryTable_(ctx, sh);
@@ -121,15 +127,16 @@ function buildMonthly_(ctx, sh) {
 }
 
 // Monthly, under its summary: the categories and then one category's
-// subcategories by month for the year in B2. Each is a title row, a blank
-// row, a stacked chart in the CHART_ROWS under that, then the table
+// subcategories by month for the year in B2. Each is a title row (the
+// subcategory one has the category dropdown in B), a blank row, a stacked
+// chart in the CHART_ROWS under that, then the table
 // (addMonthsTable_): A Month | B Total | C.. one column per name, the 12
 // months and a total row.
 const CATEGORY_ROW = MONTHLY_HEAD_ROW + 15;      // after the summary and a blank row
 const CATEGORY_SLOTS = 21;                       // category columns, C..W
 const CHART_OFFSET = 2;                          // a chart starts after its title and a blank row
 const MONTHS_BLOCK_ROWS = CHART_OFFSET + CHART_ROWS + 14; // then header, 12 months, total
-const SUBCATEGORY_ROW = CATEGORY_ROW + MONTHS_BLOCK_ROWS + 2;
+const SUBCATEGORY_ROW = CATEGORY_ROW + MONTHS_BLOCK_ROWS + 2; // after two blank rows
 const SUBCATEGORY_SLOTS = 11;                    // 10 subcategories and "(none)"
 
 /** The categories by month; returns the A1 range of their names, for the subcategory dropdown. */
@@ -177,9 +184,8 @@ const BY_CATEGORY_PIE_COL = 'AV';    // hidden: category rows only, for the pie 
 const SUBCATEGORY_INDENT = '    ';
 
 function buildByCategory_(ctx, sh) {
-  const T = ctx.ref('transactions');
-  addMonthHeader_(ctx, sh);
-  sh.setConditionalFormatRules(addMonthCategories_(ctx, sh, `${T}$K:$K,$B$2`));
+  addPeriodHeader_(ctx, sh, 'month');
+  sh.setConditionalFormatRules(addMonthCategories_(ctx, sh));
   sh.setColumnWidth(1, 200);
   sh.setColumnWidths(2, 4, 110);
 }
@@ -191,7 +197,7 @@ function buildByCategory_(ctx, sh) {
  * under it, in Categories order. Returns the colour rules for Remaining and
  * % used, as on the Budget tab.
  */
-function addMonthCategories_(ctx, sh, month) {
+function addMonthCategories_(ctx, sh) {
   const { m } = ctx;
   const money = currency_(ctx).format;
   const T = ctx.ref('transactions');
@@ -201,9 +207,11 @@ function addMonthCategories_(ctx, sh, month) {
   const first = head + 1;
   const tree = categoryTree_(readRows_(ctx.sheet('categories'), 4), m.categoryType);
 
-  // One row per category, then one per subcategory; names in the hidden AS:AT.
+  // Each category's row, then one row per subcategory under it; names in the hidden AS:AT.
   const rows = [];
+  const categoryRows = [];
   tree.forEach(({ category, subcategories }) => {
+    categoryRows.push(first + rows.length);
     rows.push({ category, subcategory: '' });
     subcategories.forEach((subcategory) => rows.push({ category, subcategory }));
   });
@@ -224,7 +232,7 @@ function addMonthCategories_(ctx, sh, month) {
     const ofSub = row.subcategory === '' ? '' : `,${T}$D:$D,${sub(r)}`;
     const budgetOfSub = row.subcategory === '' ? '' : `,${C}$B:$B,${sub(r)}`;
     return [
-      `=SUMIFS(${T}$B:$B,${T}$C:$C,${cat(r)}${ofSub},${month})`,
+      `=SUMIFS(${T}$B:$B,${T}$C:$C,${cat(r)}${ofSub},${T}$K:$K,$B$2)`,
       `=SUMIFS(${C}$C:$C,${C}$A:$A,${cat(r)}${budgetOfSub})`,
       `=IF(AND(N(C${r})=0,N(B${r})=0),"",C${r}-B${r})`,
       `=IF(N(C${r})=0,"",B${r}/C${r})`,
@@ -234,19 +242,14 @@ function addMonthCategories_(ctx, sh, month) {
   sh.getRange(`E${first}:E${last}`).setNumberFormat(PCT);
 
   // Category rows bold; each category's subcategory rows grouped, the +/- on the category row.
+  sh.getRangeList(categoryRows.map((r) => `A${r}:E${r}`)).setFontWeight('bold');
   sh.setRowGroupControlPosition(SpreadsheetApp.GroupControlTogglePosition.BEFORE);
-  let r = first;
-  tree.forEach(({ subcategories }) => {
-    sh.getRange(r, 1, 1, 5).setFontWeight('bold');
-    if (subcategories.length) sh.getRange(r + 1, 1, subcategories.length, 1).shiftRowGroupDepth(1);
-    r += 1 + subcategories.length;
+  tree.forEach(({ subcategories }, i) => {
+    if (subcategories.length) sh.getRange(categoryRows[i] + 1, 1, subcategories.length, 1).shiftRowGroupDepth(1);
   });
 
   // The pie reads the category rows, copied into a contiguous hidden range.
   const pie = colNumber_(BY_CATEGORY_PIE_COL);
-  const categoryRows = [];
-  r = first;
-  tree.forEach(({ subcategories }) => { categoryRows.push(r); r += 1 + subcategories.length; });
   sh.getRange(head, pie, 1, 2).setValues([m.byCategory.headers.slice(0, 2)]);
   sh.getRange(head + 1, pie, categoryRows.length, 2)
     .setFormulas(categoryRows.map((row) => [`=$A${row}`, `=$B${row}`]));
@@ -264,8 +267,7 @@ function addMonthCategories_(ctx, sh, month) {
 
   return [
     ...budgetUsedRules_(sh.getRange(`E${first}:E${last}`)),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0)
-      .setFontColor('#a11').setRanges([sh.getRange(`D${first}:D${last}`)]).build(),
+    negativeRule_([sh.getRange(`D${first}:D${last}`)]),
   ];
 }
 
@@ -328,29 +330,37 @@ function addMonthsTable_(ctx, sh, head, slots, names, criteria) {
 }
 
 // Income, Savings and Budget tabs share one layout: a month dropdown in B1
-// (resolved in B2), sections of five columns from row 4 (title and totals),
-// row 5 (headers) and rows 6..45 (items), and hidden helpers from column AA.
-const RECURRING_HELPER_COL = 27;  // AA:AG, see addRecurringHelper_
-const MONTH_LIST_COL = 'AH';
+// (resolved in B2), then two sections of five columns, from A and from G:
+// title and totals in SECTION_TOTAL_ROW, headers under it, then SLOTS item
+// rows. Hidden helpers from RECURRING_HELPER_COL.
+const SECTION_TOTAL_ROW = 4;
+const SECTION_HEAD_ROW = SECTION_TOTAL_ROW + 1;
+const SECTION_FIRST_ROW = SECTION_HEAD_ROW + 1;
+const SECTION_LAST_ROW = SECTION_FIRST_ROW + SLOTS - 1;
+const RIGHT_SECTION_COL = 7;        // G: the recurring items
+const RECURRING_HELPER_COL = 'AA';  // hidden AA:AG, see addRecurringHelper_
 
-function buildIncome_(ctx, sh) {
-  const { m } = ctx;
-  addMonthHeader_(ctx, sh);
-  addRecurringHelper_(ctx, sh);
-  addByCategorySection_(ctx, sh, 1, 'income', m.income.byCategoryTitle, m.income.byCategoryHeaders);
-  addRecurringSection_(ctx, sh, 7, 'income',
-    m.income.recurringTitle, m.income.recurringHeaders, m.income.nothingDue);
-  finishSectionsSheet_(ctx, sh, { status: 'K', reached: 'E' });
+/** A1 range of a section column's item rows, e.g. 'C' → 'C6:C45'. */
+function sectionItems_(col) {
+  return `${col}${SECTION_FIRST_ROW}:${col}${SECTION_LAST_ROW}`;
 }
 
-function buildSavings_(ctx, sh) {
-  const { m } = ctx;
-  addMonthHeader_(ctx, sh);
+/** Column `i` (0-6) of the hidden recurring helper, e.g. 3 → 'AD'. */
+function recurringHelperCol_(i) {
+  return colLetter_(colNumber_(RECURRING_HELPER_COL) + i);
+}
+
+function buildIncome_(ctx, sh) { buildTypeTab_(ctx, sh, 'income'); }
+function buildSavings_(ctx, sh) { buildTypeTab_(ctx, sh, 'savings'); }
+
+/** The Income or Savings tab: the categories of `type`, and its recurring items on the right. */
+function buildTypeTab_(ctx, sh, type) {
+  const t = ctx.m[type];
+  addPeriodHeader_(ctx, sh, 'month');
   addRecurringHelper_(ctx, sh);
-  addByCategorySection_(ctx, sh, 1, 'savings', m.savings.byCategoryTitle, m.savings.byCategoryHeaders);
-  addRecurringSection_(ctx, sh, 7, 'savings',
-    m.savings.recurringTitle, m.savings.recurringHeaders, m.savings.nothingDue);
-  finishSectionsSheet_(ctx, sh, { status: 'K', reached: 'E' });
+  addByCategorySection_(ctx, sh, type, t.byCategoryTitle, t.byCategoryHeaders);
+  addRecurringSection_(ctx, sh, type, t.recurringTitle, t.recurringHeaders, t.nothingDue);
+  finishSectionsSheet_(ctx, sh, { reached: 'E' });
 }
 
 function buildBudget_(ctx, sh) {
@@ -358,19 +368,25 @@ function buildBudget_(ctx, sh) {
   const money = currency_(ctx).format;
   const T = ctx.ref('transactions');
   const C = ctx.ref('categories');
+  const top = SECTION_TOTAL_ROW;
+  const head = SECTION_HEAD_ROW;
+  const first = SECTION_FIRST_ROW;
+  const last = SECTION_LAST_ROW;
 
-  addMonthHeader_(ctx, sh);
+  addPeriodHeader_(ctx, sh, 'month');
   addRecurringHelper_(ctx, sh);
 
   // By category, on the left like Income and Savings: the budget (fixed costs
   // included) vs everything spent.
-  sh.getRange('A4').setValue(m.budget.byCategoryTitle);
-  sh.getRange('B4:E4').setFormulas([['=SUM(B6:B45)', '=SUM(C6:C45)', '=B4-C4', '=IF(B4=0,"",C4/B4)']]);
-  sh.getRange('A5:E5').setValues([m.budget.byCategoryHeaders]);
-  sh.getRange('A6').setFormula(`=IFERROR(${expenseCategories_(ctx)}, "")`);
+  sh.getRange(`A${top}`).setValue(m.budget.byCategoryTitle);
+  sh.getRange(`B${top}:E${top}`).setFormulas([[
+    `=SUM(${sectionItems_('B')})`, `=SUM(${sectionItems_('C')})`, `=B${top}-C${top}`, `=${ratio_(`C${top}`, `B${top}`)}`,
+  ]]);
+  sh.getRange(`A${head}:E${head}`).setValues([m.budget.byCategoryHeaders]);
+  sh.getRange(`A${first}`).setFormula(`=IFERROR(${expenseCategories_(ctx)}, "")`);
   const byCategory = [];
   for (let i = 0; i < SLOTS; i++) {
-    const r = 6 + i;
+    const r = first + i;
     byCategory.push([
       `=IF($A${r}="","",SUMIFS(${C}$C:$C,${C}$A:$A,$A${r}))`,
       `=IF($A${r}="","",SUMIFS(${T}$B:$B,${T}$C:$C,$A${r},${T}$K:$K,$B$2))`,
@@ -378,155 +394,165 @@ function buildBudget_(ctx, sh) {
       `=IF(OR($A${r}="",B${r}=0),"",C${r}/B${r})`,
     ]);
   }
-  sh.getRange(6, 2, SLOTS, 4).setFormulas(byCategory);
-  sh.getRange('B4:D45').setNumberFormat(money);
-  sh.getRange('E4:E45').setNumberFormat(PCT);
-  styleHeader_(sh.getRange('A5:E5'));
+  sh.getRange(first, 2, SLOTS, 4).setFormulas(byCategory);
+  sh.getRange(`B${top}:D${last}`).setNumberFormat(money);
+  sh.getRange(`E${top}:E${last}`).setNumberFormat(PCT);
+  styleHeader_(sh.getRange(`A${head}:E${head}`));
 
-  addRecurringSection_(ctx, sh, 7, 'expense',
-    m.budget.fixedTitle, m.budget.fixedHeaders, m.budget.nothingDue);
-  finishSectionsSheet_(ctx, sh, { status: 'K', overBudget: 'E', remaining: 'D' });
+  addRecurringSection_(ctx, sh, 'expense', m.budget.fixedTitle, m.budget.fixedHeaders, m.budget.nothingDue);
+  finishSectionsSheet_(ctx, sh, { overBudget: 'E', remaining: 'D' });
 }
 
-/** Month dropdown (B1), the period it stands for (B2) and a hint. */
-function addMonthHeader_(ctx, sh) {
-  sh.getRange('A1').setValue(ctx.m.picker.month);
-  addPeriodPicker_(ctx, sh, 'month', MONTH_LIST_COL);
-  sh.getRange('C1').setValue(ctx.m.picker.monthHint).setFontColor('#888888');
+/** Period dropdown (B1) with its label and a hint, and the period it stands for (B2). */
+function addPeriodHeader_(ctx, sh, period) {
+  sh.getRange('A1').setValue(ctx.m.picker[period]);
+  addPeriodPicker_(ctx, sh, period);
+  sh.getRange('C1').setValue(ctx.m.picker[`${period}Hint`]).setFontColor('#888888');
 }
 
 /**
- * Hidden columns AA:AG mirroring Recurring rows 2..41 for the month in B2:
- * AA name | AB day | AC expected | AD posted | AE status | AF due this month
- * | AG category type (Expense when blank). AA2 holds the month's first day.
+ * Hidden columns AA:AG mirroring Recurring rows 2.. (SLOTS of them) for the
+ * month in B2: AA name | AB day | AC expected | AD posted | AE status | AF due
+ * or posted this month | AG category type (Expense when blank). AA2 holds the
+ * month's first day.
  */
 function addRecurringHelper_(ctx, sh) {
   const { m } = ctx;
   const T = ctx.ref('transactions');
   const R = ctx.ref('recurring');
   const C = ctx.ref('categories');
-  ensureColumns_(sh, RECURRING_HELPER_COL + 6);
-  sh.getRange('AA2').setFormula('=DATEVALUE($B$2&"-01")');
+  const H = recurringHelperCol_;
+  const helper = colNumber_(RECURRING_HELPER_COL);
+  const start = `$${H(0)}$2`;
+  ensureColumns_(sh, helper + 6);
+  sh.getRange(`${H(0)}2`).setFormula('=DATEVALUE($B$2&"-01")');
 
-  const helper = [];
+  const rows = [];
   for (let i = 0; i < SLOTS; i++) {
-    const r = 6 + i;
+    const r = SECTION_FIRST_ROW + i;
     const k = 2 + i;
+    const name = `$${H(0)}${r}`;
     const inMonth = `${T}$I:$I,${R}$A${k},${T}$K:$K,$B$2`;
     const due =
       `AND(${R}$N${k}=TRUE,` +
       `OR(${R}$I${k}="${m.frequency.monthly}",` +
-        `AND(${R}$I${k}="${m.frequency.oddMonths}",ISODD(MONTH($AA$2))),` +
-        `AND(${R}$I${k}="${m.frequency.evenMonths}",ISEVEN(MONTH($AA$2))),` +
-        `AND(${R}$I${k}="${m.frequency.yearly}",${R}$J${k}=MONTH($AA$2))),` +
-      `OR(${R}$K${k}="",${R}$K${k}<=EOMONTH($AA$2,0)),` +
-      `OR(${R}$L${k}="",${R}$L${k}>=$AA$2))`;
+        `AND(${R}$I${k}="${m.frequency.oddMonths}",ISODD(MONTH(${start}))),` +
+        `AND(${R}$I${k}="${m.frequency.evenMonths}",ISEVEN(MONTH(${start}))),` +
+        `AND(${R}$I${k}="${m.frequency.yearly}",${R}$J${k}=MONTH(${start}))),` +
+      `OR(${R}$K${k}="",${R}$K${k}<=EOMONTH(${start},0)),` +
+      `OR(${R}$L${k}="",${R}$L${k}>=${start}))`;
     const type = `IFERROR(VLOOKUP(${R}$D${k},${C}$A:$D,4,FALSE),"")`;
-    helper.push([
+    rows.push([
       `=IF(${R}$B${k}="","",${R}$B${k})`,
-      `=IF($AA${r}="","",${R}$H${k})`,
-      `=IF($AA${r}="","",${R}$C${k})`,
+      `=IF(${name}="","",${R}$H${k})`,
+      `=IF(${name}="","",${R}$C${k})`,
       // No ID yet means never posted (a blank ID would match every manual row).
-      `=IF($AA${r}="","",IF(${R}$A${k}="",0,SUMIFS(${T}$B:$B,${inMonth})))`,
-      `=IF($AA${r}="","",IF(OR(${R}$A${k}="",COUNTIFS(${inMonth})=0),"${m.status.notPosted}",` +
+      `=IF(${name}="","",IF(${R}$A${k}="",0,SUMIFS(${T}$B:$B,${inMonth})))`,
+      `=IF(${name}="","",IF(OR(${R}$A${k}="",COUNTIFS(${inMonth})=0),"${m.status.notPosted}",` +
         `IF(COUNTIFS(${inMonth},${T}$J:$J,FALSE)>0,"${m.status.unconfirmed}","${m.status.ok}")))`,
-      `=IF($AA${r}="",FALSE,OR(${due},$AD${r}>0))`,
-      `=IF($AA${r}="","",IF(${type}="","${m.categoryType.expense}",${type}))`,
+      `=IF(${name}="",FALSE,OR(${due},$${H(3)}${r}>0))`,
+      `=IF(${name}="","",IF(${type}="","${m.categoryType.expense}",${type}))`,
     ]);
   }
-  sh.getRange(6, RECURRING_HELPER_COL, SLOTS, 7).setFormulas(helper);
-  sh.hideColumns(RECURRING_HELPER_COL, 7);
+  sh.getRange(SECTION_FIRST_ROW, helper, SLOTS, 7).setFormulas(rows);
+  sh.hideColumns(helper, 7);
 }
 
 /**
- * Recurring items of one category type due this month, from the hidden helper:
- * Name | Day | Expected | Posted | Status, with totals in row 4.
+ * Recurring items of one category type due or posted this month, from the
+ * hidden helper, from RIGHT_SECTION_COL: Name | Day | Expected | Posted |
+ * Status, with totals in SECTION_TOTAL_ROW.
  */
-function addRecurringSection_(ctx, sh, col, type, title, headers, emptyText) {
+function addRecurringSection_(ctx, sh, type, title, headers, emptyText) {
   const label = ctx.m.categoryType[type];
-  const c = (offset) => colLetter_(col + offset);
-  const ofType = `AF6:AF45,TRUE,AG6:AG45,"${label}"`;
-  sh.getRange(`${c(0)}4`).setValue(title);
-  sh.getRange(`${c(2)}4:${c(3)}4`).setFormulas([[
-    `=SUMIFS(AC6:AC45,${ofType})`,
-    `=SUMIFS(AD6:AD45,${ofType})`,
+  const c = (offset) => colLetter_(RIGHT_SECTION_COL + offset);
+  const H = recurringHelperCol_;
+  const top = SECTION_TOTAL_ROW;
+  const head = SECTION_HEAD_ROW;
+  const ofType = `${sectionItems_(H(5))},TRUE,${sectionItems_(H(6))},"${label}"`;
+  sh.getRange(`${c(0)}${top}`).setValue(title);
+  sh.getRange(`${c(2)}${top}:${c(3)}${top}`).setFormulas([[
+    `=SUMIFS(${sectionItems_(H(2))},${ofType})`,
+    `=SUMIFS(${sectionItems_(H(3))},${ofType})`,
   ]]);
-  sh.getRange(`${c(0)}5:${c(4)}5`).setValues([headers]);
-  sh.getRange(`${c(0)}6`).setFormula(
-    `=IFERROR(FILTER(AA6:AE45, AF6:AF45=TRUE, AG6:AG45="${label}"), "${emptyText}")`);
-  sh.getRange(`${c(2)}4:${c(3)}45`).setNumberFormat(currency_(ctx).format);
-  styleHeader_(sh.getRange(`${c(0)}5:${c(4)}5`));
+  sh.getRange(`${c(0)}${head}:${c(4)}${head}`).setValues([headers]);
+  sh.getRange(`${c(0)}${SECTION_FIRST_ROW}`).setFormula(
+    `=IFERROR(FILTER(${H(0)}${SECTION_FIRST_ROW}:${H(4)}${SECTION_LAST_ROW}, ` +
+    `${sectionItems_(H(5))}=TRUE, ${sectionItems_(H(6))}="${label}"), "${emptyText}")`);
+  sh.getRange(`${c(2)}${top}:${c(3)}${SECTION_LAST_ROW}`).setNumberFormat(currency_(ctx).format);
+  styleHeader_(sh.getRange(`${c(0)}${head}:${c(4)}${head}`));
 }
 
 /**
- * Categories rows of one type: Category | Subcategory | Target | Actual this
- * month | % reached, with totals in row 4. The total counts every row of the
- * type, including ones entered without a subcategory.
+ * Categories rows of one type, from column A: Category | Subcategory |
+ * Target | Actual this month | % reached, with totals in SECTION_TOTAL_ROW.
+ * The total counts every row of the type, including ones entered without a
+ * subcategory.
  */
-function addByCategorySection_(ctx, sh, col, type, title, headers) {
+function addByCategorySection_(ctx, sh, type, title, headers) {
   const T = ctx.ref('transactions');
   const C = ctx.ref('categories');
-  const c = (offset) => colLetter_(col + offset);
-  sh.getRange(`${c(0)}4`).setValue(title);
-  sh.getRange(`${c(2)}4:${c(4)}4`).setFormulas([[
-    `=SUM(${c(2)}6:${c(2)}45)`,
+  const top = SECTION_TOTAL_ROW;
+  const head = SECTION_HEAD_ROW;
+  const first = SECTION_FIRST_ROW;
+  const last = SECTION_LAST_ROW;
+  sh.getRange(`A${top}`).setValue(title);
+  sh.getRange(`C${top}:E${top}`).setFormulas([[
+    `=SUM(${sectionItems_('C')})`,
     `=SUMIFS(${T}$B:$B,${T}$K:$K,$B$2,${onlyType_(ctx, type)})`,
-    `=IF(${c(2)}4=0,"",${c(3)}4/${c(2)}4)`,
+    `=${ratio_(`D${top}`, `C${top}`)}`,
   ]]);
-  sh.getRange(`${c(0)}5:${c(4)}5`).setValues([headers]);
-  sh.getRange(`${c(0)}6`).setFormula(
+  sh.getRange(`A${head}:E${head}`).setValues([headers]);
+  sh.getRange(`A${first}`).setFormula(
     `=IFERROR(FILTER(${C}A2:C, ${C}D2:D="${ctx.m.categoryType[type]}"), "")`);
   const rows = [];
   for (let i = 0; i < SLOTS; i++) {
-    const r = 6 + i;
+    const r = first + i;
     rows.push([
-      `=IF($${c(0)}${r}="","",SUMIFS(${T}$B:$B,${T}$C:$C,$${c(0)}${r},${T}$D:$D,$${c(1)}${r},${T}$K:$K,$B$2))`,
-      `=IF(OR($${c(0)}${r}="",N(${c(2)}${r})=0),"",${c(3)}${r}/${c(2)}${r})`,
+      `=IF($A${r}="","",SUMIFS(${T}$B:$B,${T}$C:$C,$A${r},${T}$D:$D,$B${r},${T}$K:$K,$B$2))`,
+      `=IF(OR($A${r}="",N(C${r})=0),"",D${r}/C${r})`,
     ]);
   }
-  sh.getRange(6, col + 3, SLOTS, 2).setFormulas(rows);
-  sh.getRange(`${c(2)}4:${c(3)}45`).setNumberFormat(currency_(ctx).format);
-  sh.getRange(`${c(4)}4:${c(4)}45`).setNumberFormat(PCT);
-  styleHeader_(sh.getRange(`${c(0)}5:${c(4)}5`));
+  sh.getRange(first, 4, SLOTS, 2).setFormulas(rows);
+  sh.getRange(`C${top}:D${last}`).setNumberFormat(currency_(ctx).format);
+  sh.getRange(`E${top}:E${last}`).setNumberFormat(PCT);
+  styleHeader_(sh.getRange(`A${head}:E${head}`));
 }
 
 /**
- * Widths, frozen rows and colours for a sections tab. `cols` names the
- * columns to colour: status (OK / Unconfirmed / Not posted), reached
- * (% of target, green at 100%), overBudget (% used), remaining (red below 0).
+ * Widths, frozen rows and colours for a sections tab. The recurring Status
+ * column is always coloured (OK / Unconfirmed / Not posted); `cols` names
+ * the left section's columns to colour: reached (% of target, green at
+ * 100%), overBudget (% used), remaining (red below 0).
  */
 function finishSectionsSheet_(ctx, sh, cols) {
   const { m } = ctx;
-  sh.getRange('A4:K4').setFontWeight('bold').setFontSize(12);
-  sh.setFrozenRows(5);
+  const top = SECTION_TOTAL_ROW;
+  const last = SECTION_LAST_ROW;
+  const statusCol = colLetter_(RIGHT_SECTION_COL + 4);
+  sh.getRange(`A${top}:${statusCol}${top}`).setFontWeight('bold').setFontSize(12);
+  sh.setFrozenRows(SECTION_HEAD_ROW);
   sh.setColumnWidth(1, 160);
   sh.setColumnWidth(2, 130);
-  sh.setColumnWidth(6, 30);
-  sh.setColumnWidth(7, 160);
+  sh.setColumnWidth(RIGHT_SECTION_COL - 1, 30);
+  sh.setColumnWidth(RIGHT_SECTION_COL, 160);
 
-  const range = (col) => sh.getRange(`${col}6:${col}45`);
-  const rules = [];
-  if (cols.status) {
-    const status = [range(cols.status)];
-    rules.push(
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(m.status.unconfirmed)
-        .setBackground('#fde7c8').setFontColor('#9a5b00').setRanges(status).build(),
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(m.status.notPosted)
-        .setFontColor('#999999').setRanges(status).build(),
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(m.status.ok)
-        .setFontColor('#1e7e34').setRanges(status).build());
-  }
+  const withTotal = (col) => sh.getRange(`${col}${top}:${col}${last}`);
+  const status = [sh.getRange(sectionItems_(statusCol))];
+  const rules = [
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(m.status.unconfirmed)
+      .setBackground('#fde7c8').setFontColor('#9a5b00').setRanges(status).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(m.status.notPosted)
+      .setFontColor('#999999').setRanges(status).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(m.status.ok)
+      .setFontColor('#1e7e34').setRanges(status).build(),
+  ];
   if (cols.reached) {
     rules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(1)
-      .setFontColor('#1e7e34').setRanges([sh.getRange(`${cols.reached}4:${cols.reached}45`)]).build());
+      .setFontColor('#1e7e34').setRanges([withTotal(cols.reached)]).build());
   }
-  if (cols.overBudget) {
-    rules.push(...budgetUsedRules_(sh.getRange(`${cols.overBudget}4:${cols.overBudget}45`)));
-  }
-  if (cols.remaining) {
-    rules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0)
-      .setFontColor('#a11').setRanges([sh.getRange(`${cols.remaining}4:${cols.remaining}45`)]).build());
-  }
+  if (cols.overBudget) rules.push(...budgetUsedRules_(withTotal(cols.overBudget)));
+  if (cols.remaining) rules.push(negativeRule_([withTotal(cols.remaining)]));
   sh.setConditionalFormatRules(rules);
 }
 
@@ -556,29 +582,27 @@ const DASHBOARD_UP_IS_GOOD = ['income', 'budgetRemaining', 'saved', 'savingsRate
 const DASHBOARD_UP_IS_BAD = ['spent', 'fixed', 'variable', 'fixedRatio'];
 const DASHBOARD_NOT_PREVIOUS = ['unconfirmed'];
 
-// Dashboard layout, top to bottom: the month dropdown and a blank row;
-// Income vs expenses for the 12 months up to the selected one, as wide as
-// the rows below; then two columns. On the left the month's figures
-// (A label | B month | C previous month | D change) and, two blank rows
-// under them, the year's. On the right Fixed vs variable for the same 12
-// months and, under it, the month's spending pace. The month's categories
-// are on the By category tab.
+// Dashboard layout, top to bottom: the month dropdown (B1, resolved in B2)
+// and a blank row; Income vs expenses for the 12 months up to the selected
+// one, as wide as the rows below; then two columns. On the left the month's
+// figures (A label | B month | C previous month | D change) and, two blank
+// rows under them, the year's. On the right Fixed vs variable for the same
+// 12 months and, under it, the month's spending pace.
 const DASHBOARD_WIDTHS = [240, 120, 120, 110];  // A:D, the figures
 const DASHBOARD_CHART_COL = 5;                  // E, the charts beside the figures
 const DASHBOARD_CHART_GAP = 60;                 // px between the figures and those charts
 const DASHBOARD_CHART_WIDTH = 620;
 const DASHBOARD_CHART_HEIGHT = 300;             // px; a bit smaller than CHART_HEIGHT on the other tabs
-const DASHBOARD_CHART_ROWS = 16;                // rows under Income vs expenses, with a margin
+const DASHBOARD_CHART_ROWS = Math.ceil(DASHBOARD_CHART_HEIGHT / ROW_HEIGHT) + 1; // rows a chart covers, with a margin
 const DASHBOARD_INCOME_ROW = 4;
 const DASHBOARD_MONTH_ROW = DASHBOARD_INCOME_ROW + DASHBOARD_CHART_ROWS;
 const DASHBOARD_YEAR_ROW = DASHBOARD_MONTH_ROW + DASHBOARD_KPIS.length + 3;
 // The lower chart on the right sits 8px under the upper one. The rows beside
-// the upper chart are kept at 21px (12pt figures would make them taller), so
-// its position can be counted in rows.
-const DASHBOARD_ROW_HEIGHT = 21;
+// the upper chart are kept at ROW_HEIGHT (12pt figures would make them
+// taller), so its position can be counted in rows.
 const DASHBOARD_LOWER_CHART_TOP = DASHBOARD_CHART_HEIGHT + 8; // px from the upper chart's top
-const DASHBOARD_LOWER_CHART_ROW = DASHBOARD_MONTH_ROW + Math.floor(DASHBOARD_LOWER_CHART_TOP / DASHBOARD_ROW_HEIGHT);
-const DASHBOARD_LOWER_CHART_OFFSET = DASHBOARD_LOWER_CHART_TOP % DASHBOARD_ROW_HEIGHT;
+const DASHBOARD_LOWER_CHART_ROW = DASHBOARD_MONTH_ROW + Math.floor(DASHBOARD_LOWER_CHART_TOP / ROW_HEIGHT);
+const DASHBOARD_LOWER_CHART_OFFSET = DASHBOARD_LOWER_CHART_TOP % ROW_HEIGHT;
 const DASHBOARD_MONTHS_COL = 'AH';  // hidden: the 12 months by month (AH:AQ, as Monthly A:J)
 const DASHBOARD_PACE_COL = 'AS';    // hidden: the month day by day (AS:AU)
 
@@ -588,7 +612,7 @@ function buildDashboard_(ctx, sh) {
 
   // The selected month: dropdown in B1, resolved in B2.
   sh.getRange('A1').setValue(m.picker.month);
-  addPeriodPicker_(ctx, sh, 'month', 'Z');
+  addPeriodPicker_(ctx, sh, 'month');
   sh.getRange('A1:B1').setFontSize(12);
   const month = `${T}$K:$K,$B$2`;
 
@@ -614,22 +638,23 @@ function buildDashboard_(ctx, sh) {
     ...addKpis_(ctx, sh, yearRow + 1, `${T}$K:$K,$B$${yearRow}&"-*"`, DASHBOARD_YEAR_KPIS),
   ]);
   DASHBOARD_WIDTHS.forEach((width, i) => sh.setColumnWidth(i + 1, width));
-  sh.setRowHeightsForced(monthRow, DASHBOARD_LOWER_CHART_ROW - monthRow, DASHBOARD_ROW_HEIGHT);
+  sh.setRowHeightsForced(monthRow, DASHBOARD_LOWER_CHART_ROW - monthRow, ROW_HEIGHT);
 
   // The 12 months up to the month in B2, for the charts: a hidden copy of
   // Monthly's summary, so the charts follow this tab's month.
   const months = colNumber_(DASHBOARD_MONTHS_COL);
+  const head = 3; // the headers; the 12 months under them
   ensureColumns_(sh, months + MONTHLY_COLS - 1);
-  sh.getRange(3, months, 1, MONTHLY_COLS).setValues([m.monthly.headers]);
+  sh.getRange(head, months, 1, MONTHLY_COLS).setValues([m.monthly.headers]);
   const rows = [];
   for (let i = 0; i < 12; i++) {
-    rows.push(monthSummaryRow_(ctx, `EDATE(DATEVALUE($B$2&"-01"),${i - 11})`, 4 + i, DASHBOARD_MONTHS_COL));
+    rows.push(monthSummaryRow_(ctx, `EDATE(DATEVALUE($B$2&"-01"),${i - 11})`, head + 1 + i, DASHBOARD_MONTHS_COL));
   }
-  sh.getRange(4, months, 12, MONTHLY_COLS).setFormulas(rows);
-  formatMonthSummary_(ctx, sh, 4, 12, DASHBOARD_MONTHS_COL);
+  sh.getRange(head + 1, months, 12, MONTHLY_COLS).setFormulas(rows);
+  formatMonthSummary_(ctx, sh, head + 1, 12, DASHBOARD_MONTHS_COL);
   sh.hideColumns(months, MONTHLY_COLS);
-  const col = (letter) => colLetter_(months + colNumber_(letter) - 1); // Monthly's letter → here
-  const span = (from, to) => `${col(from)}3:${col(to)}15`;
+  const col = (letter) => shiftCol_(DASHBOARD_MONTHS_COL, letter); // Monthly's letter → here
+  const span = (from, to) => `${col(from)}${head}:${col(to)}${head + 12}`;
 
   const byMonth = (ranges, title, type) => {
     const builder = sh.newChart().setChartType(type)
@@ -661,11 +686,11 @@ function buildDashboard_(ctx, sh) {
 
 /**
  * The month's spending pace at row `row`, `offsetY` px down: spending so
- * far, fixed costs included, day by day, against a straight line from 0 to
- * the month's budget. Reads a hidden table from DASHBOARD_PACE_COL: row 2
- * the month's first day and its length, row 3 headers, then Day | Spent so
- * far | Budget pace for days 1..31. Days past the month's end are blank, and so are the
- * spent figures for days after today, so the line stops at today.
+ * far, fixed costs included, day by day, against the budget spread evenly
+ * over the month. Builds a hidden table from DASHBOARD_PACE_COL: row 2 the
+ * month's first day and its length, row 3 headers, then Day | Spent so far
+ * | Budget pace for days 1..31. Days past the month's end are blank, and so
+ * are spent figures after today, so that line stops at today.
  */
 function addPaceChart_(ctx, sh, row, offsetY) {
   const { m } = ctx;
@@ -705,9 +730,11 @@ function addPaceChart_(ctx, sh, row, offsetY) {
 }
 
 /**
- * The figures `keys` from row `first`, label in A and value in B, counting
- * Transactions rows that match `inPeriod` (a SUMIFS criteria pair). Returns
- * the conditional format rules for them, to be set with the others.
+ * The figures `keys` from row `first`, counting Transactions rows that match
+ * `inPeriod` (a SUMIFS criteria pair). Values go in column `col`: with the
+ * default B, labels go in A and values are bold; any other column gets grey
+ * values and no labels. Keys in `skip` get no value. Returns the conditional
+ * format rules, to be set with the others.
  */
 function addKpis_(ctx, sh, first, inPeriod, keys, { col = 'B', skip = [] } = {}) {
   const { m } = ctx;
@@ -720,33 +747,29 @@ function addKpis_(ctx, sh, first, inPeriod, keys, { col = 'B', skip = [] } = {})
     spent: () => [`=SUMIFS(${T}$B:$B,${inPeriod},${spending})`, money],
     fixed: () => [`=SUMIFS(${T}$B:$B,${inPeriod},${spending},${T}$H:$H,"${m.source.recurring}")`, money],
     variable: () => [`=${cell('spent')}-${cell('fixed')}`, money],
-    fixedRatio: () => [`=IF(${cell('income')}=0,"",${cell('fixed')}/${cell('income')})`, PCT],
+    fixedRatio: () => [`=${ratio_(cell('fixed'), cell('income'))}`, PCT],
     budget: () => [`=${expenseBudget_(ctx)}`, money],
     budgetRemaining: () => [`=${cell('budget')}-${cell('spent')}`, money],
     saved: () => [`=SUMIFS(${T}$B:$B,${inPeriod},${savingsOnly_(ctx)})`, money],
-    savingsRate: () => [`=IF(${cell('income')}=0,"",${cell('saved')}/${cell('income')})`, PCT],
+    savingsRate: () => [`=${ratio_(cell('saved'), cell('income'))}`, PCT],
     leftOver: () => [`=${cell('income')}-${cell('spent')}-${cell('saved')}`, money],
     unconfirmed: () => [`=COUNTIFS(${T}$H:$H,"${m.source.recurring}",${T}$J:$J,FALSE)`, '0'],
   };
   const labels = col === 'B';
-  keys.forEach((key, i) => {
-    if (labels) sh.getRange(first + i, 1).setValue(m.dashboard.kpis[key]);
-    if (skip.includes(key)) return;
-    const [formula, format] = kpis[key]();
-    sh.getRange(cell(key)).setFormula(formula).setNumberFormat(format);
-  });
-  if (labels) sh.getRange(first, 2, keys.length, 1).setFontWeight('bold').setFontSize(12);
-  else sh.getRange(`${col}${first}:${col}${first + keys.length - 1}`).setFontColor('#888888');
+  const values = keys.map((key) => (skip.includes(key) ? ['', money] : kpis[key]()));
+  if (labels) sh.getRange(first, 1, keys.length, 1).setValues(keys.map((key) => [m.dashboard.kpis[key]]));
+  const column = sh.getRange(`${col}${first}:${col}${first + keys.length - 1}`)
+    .setFormulas(values.map(([formula]) => [formula]))
+    .setNumberFormats(values.map(([, format]) => [format]));
+  if (labels) column.setFontWeight('bold').setFontSize(12);
+  else column.setFontColor('#888888');
 
   const has = (key) => keys.includes(key) && !skip.includes(key);
   if (labels && has('income')) sh.getRange(cell('income')).setFontColor('#1e7e34');
   if (labels && has('saved')) sh.getRange(cell('saved')).setFontColor('#1e6e8c');
   const negative = ['budgetRemaining', 'leftOver'].filter(has).map((key) => sh.getRange(cell(key)));
   const rules = [];
-  if (negative.length) {
-    rules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0)
-      .setFontColor('#a11').setRanges(negative).build());
-  }
+  if (negative.length) rules.push(negativeRule_(negative));
   if (labels && has('unconfirmed')) {
     rules.push(SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(0)
       .setFontColor('#9a5b00').setRanges([sh.getRange(cell('unconfirmed'))]).build());
@@ -760,19 +783,20 @@ function addKpis_(ctx, sh, first, inPeriod, keys, { col = 'B', skip = [] } = {})
  * Ratios change in percentage points. Returns the colour rules.
  */
 function addKpiChanges_(ctx, sh, first, keys) {
-  const money = currency_(ctx).format;
+  const money = signedFormat_(currency_(ctx).format);
   const compared = [...DASHBOARD_UP_IS_GOOD, ...DASHBOARD_UP_IS_BAD];
   const good = [];
   const bad = [];
-  keys.forEach((key, i) => {
-    if (!compared.includes(key)) return;
+  const cells = keys.map((key, i) => {
     const r = first + i;
-    const range = sh.getRange(`D${r}`);
+    if (!compared.includes(key)) return ['', money];
+    (DASHBOARD_UP_IS_GOOD.includes(key) ? good : bad).push(sh.getRange(`D${r}`));
     const ratio = key === 'fixedRatio' || key === 'savingsRate';
-    range.setFormula(`=IF(OR(B${r}="",C${r}=""),"",(B${r}-C${r})${ratio ? '*100' : ''})`)
-      .setNumberFormat(ratio ? POINTS_CHANGE : signedFormat_(money));
-    (DASHBOARD_UP_IS_GOOD.includes(key) ? good : bad).push(range);
+    return [`=IF(OR(B${r}="",C${r}=""),"",(B${r}-C${r})${ratio ? '*100' : ''})`, ratio ? POINTS_CHANGE : money];
   });
+  sh.getRange(first, 4, keys.length, 1)
+    .setFormulas(cells.map(([formula]) => [formula]))
+    .setNumberFormats(cells.map(([, format]) => [format]));
   const rule = (ranges, above, color) => SpreadsheetApp.newConditionalFormatRule()
     [above ? 'whenNumberGreaterThan' : 'whenNumberLessThan'](0)
     .setFontColor(color).setRanges(ranges).build();
@@ -786,10 +810,11 @@ function addKpiChanges_(ctx, sh, first, keys) {
  * Puts a month (or year) dropdown in B1 and the period it stands for in B2;
  * summary formulas read B2. The first option, "This month" / "This year",
  * follows today's date. The others are the periods that have transactions,
- * newest first, listed by formula in the hidden column `listCol`.
+ * newest first, listed by formula in the hidden PERIOD_LIST_COL.
  */
-function addPeriodPicker_(ctx, sh, period, listCol) {
+function addPeriodPicker_(ctx, sh, period) {
   const T = ctx.ref('transactions');
+  const listCol = PERIOD_LIST_COL;
   const listColNum = colNumber_(listCol);
   ensureColumns_(sh, listColNum);
 
@@ -827,9 +852,13 @@ function addPeriodPicker_(ctx, sh, period, listCol) {
  * Income counts as an expense, as in expenseCategories_. '' when there is none.
  */
 function firstExpenseCategory_(rows, types) {
-  const row = rows.find(([category, , , type]) =>
-    category !== '' && type !== types.savings && type !== types.income);
+  const row = rows.find(([category, , , type]) => category !== '' && isExpenseType_(type, types));
   return row ? row[0] : '';
+}
+
+/** Any category type but Savings and Income is an expense. */
+function isExpenseType_(type, types) {
+  return type !== types.savings && type !== types.income;
 }
 
 /** A number format showing the sign of a change: "+¥1,200", "-¥800", "¥0". */
@@ -840,8 +869,9 @@ function signedFormat_(format) {
 /**
  * Expense categories of Categories rows ([category, subcategory, amount,
  * type]) in their order, each with its subcategories in order, without
- * duplicates or blanks. As in expenseCategories_, any type but Savings and
- * Income is an expense, and a category takes the type of its first row.
+ * duplicates or blanks. Any type but Savings and Income is an expense.
+ * Unlike expenseCategories_, a category takes the type of its first row, as
+ * in Transactions L.
  */
 function categoryTree_(rows, types) {
   const tree = [];
@@ -849,7 +879,7 @@ function categoryTree_(rows, types) {
   rows.forEach(([category, subcategory, , type]) => {
     if (category === '') return;
     if (!byName.has(category)) {
-      const node = { category, subcategories: [], expense: type !== types.savings && type !== types.income };
+      const node = { category, subcategories: [], expense: isExpenseType_(type, types) };
       byName.set(category, node);
       tree.push(node);
     }

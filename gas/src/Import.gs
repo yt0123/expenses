@@ -211,8 +211,7 @@ function parseDate_(value) {
   const m = s.match(/^(\d{4})[/\-.年](\d{1,2})[/\-.月](\d{1,2})/) || s.match(/^(\d{4})(\d{2})(\d{2})(?!\d)/);
   if (!m) return null;
   const [year, month, day] = m.slice(1).map(Number);
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  if (month < 1 || month > 12 || day < 1 || day > lastDay) return null;
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth_(year, month)) return null;
   return { year, month, day };
 }
 

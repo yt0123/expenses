@@ -5,3 +5,6 @@ node_modules/
 .npmrc
 # The mini app's config: written by the Pages workflow from repository variables.
 line/miniapp/config.js
+# Editor and Finder files.
+*.swp
+.DS_Store

@@ -84,13 +84,15 @@ function readRecurring_(ctx) {
     const id = Number(v[RC.ID - 1]);
     if (Number.isInteger(id)) maxId = Math.max(maxId, id);
   });
-  values.forEach((v, i) => {
+  let numbered = false;
+  values.forEach((v) => {
     if (v[RC.NAME - 1] && !v[RC.ID - 1]) {
       maxId += 1;
       v[RC.ID - 1] = maxId;
-      sh.getRange(2 + i, RC.ID).setValue(v[RC.ID - 1]);
+      numbered = true;
     }
   });
+  if (numbered) sh.getRange(2, RC.ID, values.length, 1).setValues(values.map((v) => [v[RC.ID - 1]]));
 
   return values
     .filter((v) => v[RC.NAME - 1])
@@ -131,6 +133,5 @@ function isDue_(r, year, month) {
 
 /** The charge day, clamped to the month's last day (31 → 28 in February). */
 function chargeDay_(year, month, day) {
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return Math.min(Math.max(day, 1), lastDay);
+  return Math.min(Math.max(day, 1), daysInMonth_(year, month));
 }

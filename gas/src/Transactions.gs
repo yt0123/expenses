@@ -1,6 +1,7 @@
 /**
- * The one way rows get into Transactions. Recurring posting, the sample
- * data and the Google Form use it; the LINE bot will too.
+ * The one way rows get into Transactions: recurring posting, the sample
+ * data, the Google Form, CSV and receipt import, and the web API (the LINE
+ * mini app) all use it.
  *
  * An entry is a plain object:
  *   { date, amount, category, subcategory, account, paidBy, memo,

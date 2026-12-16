@@ -3,11 +3,12 @@
  *
  * Run `setup` once (or App → Set up / repair tabs). It creates the data
  * tabs only if missing, so your data is never overwritten, and rebuilds the
- * summary tabs (Dashboard, Monthly, By category, Budget, Income, Savings), which hold
- * formulas only.
+ * summary tabs (Dashboard, By category, Monthly, Budget, Income, Savings),
+ * which hold formulas only.
  *
- * Every .gs file shares one global scope. Top-level constants hold plain
- * values only, so the order Apps Script loads the files in does not matter.
+ * Every .gs file shares one global scope. Top-level constants use only
+ * constants above them in the same file, so the order Apps Script loads the
+ * files in does not matter.
  */
 
 const SHEET_ORDER = [
@@ -79,12 +80,13 @@ function rebuildSummaries() {
 }
 
 function rebuildSummaries_(ctx) {
+  ctx = Object.assign({}, ctx, { currency: currency_(ctx) }); // read Settings once, not per formula
   applyCurrencyToDataTabs_(ctx);
   applyCategoryTypeCheck_(ctx);
   applySubcategoryCheck_(ctx, ctx.sheet('transactions'), TX.CATEGORY);
   applySubcategoryCheck_(ctx, ctx.sheet('recurring'), RC.CATEGORY);
   setRecurringRules_(ctx, ctx.sheet('recurring')); // e.g. new Frequency options
-  // Formula-only tabs, rebuilt from scratch. Dashboard last: its charts read Monthly.
+  // Formula-only tabs, rebuilt from scratch.
   const builders = {
     monthly: buildMonthly_,
     byCategory: buildByCategory_,

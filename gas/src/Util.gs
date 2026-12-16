@@ -35,8 +35,18 @@ function monthKeyOf_(year, month) {
 
 /** Today's year, month (1-12) and day in the spreadsheet's time zone. */
 function today_(ctx) {
-  const [year, month, day] = Utilities.formatDate(new Date(), ctx.tz, 'yyyy-M-d').split('-').map(Number);
+  return ymdOf_(new Date(), ctx.tz);
+}
+
+/** The year, month (1-12) and day of `date` in time zone `tz`. */
+function ymdOf_(date, tz) {
+  const [year, month, day] = Utilities.formatDate(date, tz, 'yyyy-M-d').split('-').map(Number);
   return { year, month, day };
+}
+
+/** The number of days in `month` (1-12) of `year`. */
+function daysInMonth_(year, month) {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 /** Noon on that day in the spreadsheet's time zone, so the date never shifts. */
@@ -93,6 +103,11 @@ function ensureColumns_(sh, n) {
 /** Column letters to number, e.g. 'AH' → 34. */
 function colNumber_(letters) {
   return letters.split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+}
+
+/** Column `letter` of a table moved to start at `firstCol`, e.g. ('AH', 'C') → 'AJ'. */
+function shiftCol_(firstCol, letter) {
+  return colLetter_(colNumber_(firstCol) + colNumber_(letter) - 1);
 }
 
 function colLetter_(n) {

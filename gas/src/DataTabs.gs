@@ -52,8 +52,9 @@ function buildSettings_(ctx, sh) {
   sh.setColumnWidth(form.getColumn(), 320);
 }
 
-/** The book's currency (code, format, decimals), from Settings. */
+/** The book's currency (code, format, decimals), from Settings, or `ctx.currency` when read already. */
 function currency_(ctx) {
+  if (ctx.currency) return ctx.currency;
   const settings = ctx.sheet('settings');
   const code = settings && String(settings.getRange(CURRENCY_CELL).getValue());
   const known = CURRENCIES[code] ? code : ctx.defaults.currency;

@@ -114,11 +114,10 @@ function onEntryFormSubmit(e) {
     const key = keyOf[r.getItem().getId()];
     if (key) answers[key] = String(r.getResponse());
   });
-  const submitted = Utilities.formatDate(e.response.getTimestamp(), ctx.tz, 'yyyy-M-d').split('-').map(Number);
   const entry = entryFromForm_(
     answers,
     categoryChoices_(readRows_(ctx.sheet('categories'), 2)),
-    { year: submitted[0], month: submitted[1], day: submitted[2] },
+    ymdOf_(e.response.getTimestamp(), ctx.tz),
     (year, month, day) => dateAt_(ctx, year, month, day));
 
   withScriptLock_(() => appendTransactions_(ctx, [entry]));

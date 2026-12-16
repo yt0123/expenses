@@ -68,11 +68,10 @@ function readReceipt_(ctx, data, mimeType, account) {
 function receiptImport(rows, options) {
   const ctx = context_(SpreadsheetApp.getActive());
   checkDialogAccount_(ctx, options.user);
-  const currency = currency_(ctx);
   const entries = receiptEntries_(rows, categoryChoices_(readRows_(ctx.sheet('categories'), 2)));
   const added = withScriptLock_(() => appendTransactions_(ctx, entries.map((e) => ({
     date: dateAt_(ctx, e.ymd.year, e.ymd.month, e.ymd.day),
-    amount: roundMoney_(e.amount, currency),
+    amount: e.amount,
     category: e.category,
     subcategory: e.subcategory,
     account: options.account,
