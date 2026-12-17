@@ -9,7 +9,8 @@ const EXPORTED = [
   // Api.gs
   'apiClients_', 'handleApi_', 'apiEntry_', 'summarizeMonth_',
   // DataTabs.gs
-  'CURRENCIES', 'TX', 'RC', 'RC_COLS', 'categoryTypeCheckFormula_', 'subcategoryCheckFormula_',
+  'CURRENCIES', 'TX', 'RC', 'RC_COLS', 'CATEGORY_LIST_COL', 'PLAN_SUMMARY_COL',
+  'categoryTypeCheckFormula_', 'planSummaryFormulas_', 'subcategoryCheckFormula_',
   // Form.gs
   'FORM_ITEMS', 'categoryChoices_', 'entryFromForm_',
   // I18n.gs

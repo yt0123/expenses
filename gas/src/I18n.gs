@@ -24,6 +24,7 @@ const MESSAGES = {
       transactions: 'Transactions',
       recurring: 'Recurring',
       categories: 'Categories',
+      plan: 'Budget plan',
       accounts: 'Accounts',
       settings: 'Settings',
       lineSettings: 'LINE settings',
@@ -160,17 +161,28 @@ const MESSAGES = {
     },
     accounts: { headers: ['Account', 'Type', 'Note'] },
     categories: {
-      headers: ['Category', 'Subcategory', 'Monthly budget / target', 'Type'],
+      headers: ['Category', 'Subcategory', 'Type'],
       list: 'Category list (auto)',
-      budgetNote:
-        'The amount for each month. ' +
-        'For expenses it is the budget, fixed costs included, for savings the target, ' +
-        'and for income the expected amount.',
       typeNote:
         'Blank counts as Expense. ' +
         'Savings (deposits, investments) and income (salary, bonus) are not counted as spending; ' +
         'they are totalled separately. A category can have only one type: rows whose type differs from ' +
         "the category's first row turn red, and only the first row's type counts.",
+    },
+    plan: {
+      headers: ['Category', 'Subcategory', 'Monthly amount'],
+      type: 'Type (auto)',
+      amountNote:
+        'The amount for each month. ' +
+        'For expenses it is the budget, fixed costs included, for savings the target, ' +
+        'and for income the expected amount. Leave the subcategory blank for the whole category.',
+      summary: {
+        title: 'Summary',
+        income: 'Expected income',
+        savings: 'Savings target',
+        budget: 'Expense budget',
+        leftOver: 'Expected left over (income − savings − budget)',
+      },
     },
     recurring: {
       headers: [
@@ -268,6 +280,7 @@ const MESSAGES = {
       transactions: '取引明細',
       recurring: '定期',
       categories: 'カテゴリ',
+      plan: '収支計画',
       accounts: '支払方法',
       settings: '設定',
       lineSettings: 'LINE設定',
@@ -402,15 +415,27 @@ const MESSAGES = {
     },
     accounts: { headers: ['支払方法', '種類', 'メモ'] },
     categories: {
-      headers: ['カテゴリ', 'サブカテゴリ', '月予算・目標額', '種類'],
+      headers: ['カテゴリ', 'サブカテゴリ', '種類'],
       list: 'カテゴリ一覧（自動）',
-      budgetNote:
-        '月ごとの金額を設定します。' +
-        '支出は固定費を含む予算、貯蓄は目標額、収入は見込み額として扱われます。',
       typeNote:
         '空欄の場合は「支出」として扱われます。' +
         '貯蓄（預金・投資など）と収入（給与・賞与など）は、支出に含まれず別に集計されます。' +
         '1つのカテゴリに設定できる種類は1つです。最初の行と種類が異なる行は赤くなり、最初の行の種類が使われます。',
+    },
+    plan: {
+      headers: ['カテゴリ', 'サブカテゴリ', '月額'],
+      type: '種類（自動）',
+      amountNote:
+        '月ごとの金額を設定します。' +
+        '支出は固定費を含む予算、貯蓄は目標額、収入は見込み額として扱われます。' +
+        'カテゴリ全体の金額は、サブカテゴリを空欄にします。',
+      summary: {
+        title: '集計',
+        income: '収入見込み',
+        savings: '貯蓄目標',
+        budget: '支出予算',
+        leftOver: '予想収支（収入 − 貯蓄 − 予算）',
+      },
     },
     recurring: {
       headers: [

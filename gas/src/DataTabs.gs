@@ -1,6 +1,6 @@
 /**
- * The data tabs you type into: Settings, Accounts, Categories, Recurring and
- * Transactions. Each is built once, only when missing.
+ * The data tabs you type into: Settings, Accounts, Categories, Budget plan,
+ * Recurring and Transactions. Each is built once, only when missing.
  */
 
 // Display formats per currency. Amounts are stored as plain numbers; changing
@@ -12,7 +12,8 @@ const CURRENCIES = {
 const CURRENCY_CELL = 'C2'; // on the Settings tab, under its label in C1
 const FORM_URL_CELL = 'E2'; // on the Settings tab, under its label in E1; filled by setupForm
 const RECURRING_ROWS = 100; // rows of Recurring that get an Active checkbox
-const CATEGORY_LIST_COL = 'F'; // Categories: unique category names (auto), after a blank column
+const CATEGORY_LIST_COL = 'E'; // Categories: unique category names (auto), after a blank column
+const PLAN_SUMMARY_COL = 'F'; // Budget plan: the month's summary (labels, then figures), after a blank column
 
 // Transactions columns (1-based). K and L are formula columns; never write to them.
 const TX = {
@@ -64,7 +65,7 @@ function currency_(ctx) {
 /** Amount formats on the data tabs; summary tabs get theirs when rebuilt. */
 function applyCurrencyToDataTabs_(ctx) {
   const { format } = currency_(ctx);
-  ctx.sheet('categories').getRange('C2:C').setNumberFormat(format);
+  ctx.sheet('plan').getRange('C2:C').setNumberFormat(format);
   ctx.sheet('recurring').getRange('C2:C').setNumberFormat(format);
   ctx.sheet('transactions').getRange('B2:B').setNumberFormat(format);
 }
@@ -79,26 +80,66 @@ function buildAccounts_(ctx, sh) {
 
 function buildCategories_(ctx, sh) {
   const { m, seed } = ctx;
-  sh.getRange('A1:D1').setValues([m.categories.headers]);
-  const rows = seed.categories.map(([category, subcategory, budget, type]) =>
-    [category, subcategory, budget, m.categoryType[type || 'expense']]);
-  sh.getRange(2, 1, rows.length, 4).setValues(rows);
+  sh.getRange('A1:C1').setValues([m.categories.headers]);
+  const rows = seed.categories.map(([category, subcategory, , type]) =>
+    [category, subcategory, m.categoryType[type || 'expense']]);
+  sh.getRange(2, 1, rows.length, 3).setValues(rows);
 
-  const list = CATEGORY_LIST_COL;
-  sh.getRange(`${list}1`).setValue(m.categories.list);
-  sh.getRange(`${list}2`).setFormula('=UNIQUE(FILTER(A2:A, A2:A<>""))');
-  sh.getRange(`${list}1:${list}`).setFontColor('#888888');
+  const list = colNumber_(CATEGORY_LIST_COL);
+  sh.getRange(1, list).setValue(m.categories.list);
+  sh.getRange(2, list).setFormula('=UNIQUE(FILTER(A2:A, A2:A<>""))');
+  sh.getRange(1, list, sh.getMaxRows(), 1).setFontColor('#888888');
+
+  styleHeader_(sh.getRange('A1:C1'));
+  styleHeader_(sh.getRange(1, list));
+  sh.setColumnWidths(1, 3, 180);
+  sh.setColumnWidth(list - 1, 30);
+  sh.setColumnWidth(list, 180);
+  sh.setFrozenRows(1);
+  sh.getRange('C1').setNote(m.categories.typeNote);
+  setRule_(sh, 'C2:C', listOf_(Object.values(m.categoryType)));
+  applyCategoryTypeCheck_(ctx);
+}
+
+/**
+ * Budget plan: the monthly amount per category or subcategory (expense
+ * budget, savings target or expected income), with each row's type looked up
+ * on Categories in D, and the month's summary on the right (red below zero).
+ */
+function buildPlan_(ctx, sh) {
+  const { m, seed } = ctx;
+  const p = m.plan;
+  sh.getRange('A1:C1').setValues([p.headers]);
+  sh.getRange('D1').setFormula(`={"${p.type}"; ARRAYFORMULA(IF(A2:A="",, ${categoryTypeOf_(ctx, 'A2:A')}))}`);
+  const rows = seed.categories.filter(([, , amount]) => amount)
+    .map(([category, subcategory, amount]) => [category, subcategory, amount]);
+  if (rows.length) sh.getRange(2, 1, rows.length, 3).setValues(rows);
+  sh.getRange('C2:C').setNumberFormat(currency_(ctx).format);
+  setListRules_(ctx, sh, 1, 2);
+  applySubcategoryCheck_(ctx, sh, 1);
+
+  const col = colNumber_(PLAN_SUMMARY_COL);
+  const t = p.summary;
+  const labels = [[t.title], [t.income], [t.savings], [t.budget], [t.leftOver]];
+  sh.getRange(1, col, labels.length, 1).setValues(labels);
+  sh.getRange(2, col + 1, labels.length - 1, 1)
+    .setFormulas(planSummaryFormulas_(m.categoryType, colLetter_(col + 1)).map((f) => [f]))
+    .setNumberFormat(currency_(ctx).format);
+  const leftOver = sh.getRange(labels.length, col + 1);
+  sh.setConditionalFormatRules(sh.getConditionalFormatRules().concat(SpreadsheetApp.newConditionalFormatRule()
+    .whenNumberLessThan(0).setFontColor('#a11').setRanges([leftOver]).build()));
 
   styleHeader_(sh.getRange('A1:D1'));
-  styleHeader_(sh.getRange(`${list}1`));
-  sh.setColumnWidths(1, 4, 180);
-  sh.setColumnWidth(colNumber_(list) - 1, 30);
-  sh.setColumnWidth(colNumber_(list), 180);
+  styleHeader_(sh.getRange(1, col, 1, 2));
+  sh.getRange(labels.length, col, 1, 2).setFontWeight('bold');
+  sh.getRange('D:D').setFontColor('#888888');
+  sh.setColumnWidths(1, 3, 180);
+  sh.setColumnWidth(4, 120);
+  sh.setColumnWidth(col - 1, 30);
+  sh.setColumnWidth(col, 260);
+  sh.setColumnWidth(col + 1, 120);
   sh.setFrozenRows(1);
-  sh.getRange('C1').setNote(m.categories.budgetNote);
-  sh.getRange('D1').setNote(m.categories.typeNote);
-  setRule_(sh, 'D2:D', listOf_(Object.values(m.categoryType)));
-  applyCategoryTypeCheck_(ctx);
+  sh.getRange('C1').setNote(p.amountNote);
 }
 
 /**
@@ -108,7 +149,7 @@ function buildCategories_(ctx, sh) {
  */
 function applyCategoryTypeCheck_(ctx) {
   const sh = ctx.sheet('categories');
-  setWarningRule_(sh, categoryTypeCheckFormula_(ctx.m.categoryType.expense), 'A2:D');
+  setWarningRule_(sh, categoryTypeCheckFormula_(ctx.m.categoryType.expense), 'A2:C');
 }
 
 /**
@@ -173,13 +214,7 @@ function buildTransactions_(ctx, sh) {
   sh.getRange(1, 1, 1, TX.CONFIRMED).setValues([m.transactions.headers]);
   sh.getRange(1, TX.MONTH).setFormula(
     `={"${m.transactions.month}"; ARRAYFORMULA(IF(A2:A="",, TEXT(A2:A, "yyyy-mm")))}`);
-  // Each row's category type, looked up on Categories (blank type counts as Expense).
-  const C = ctx.ref('categories');
-  const { expense, savings, income } = m.categoryType;
-  const type = `IFERROR(VLOOKUP(C2:C, ${C}A:D, 4, FALSE), "")`;
-  sh.getRange(1, TX.KIND).setFormula(
-    `={"${m.transactions.kind}"; ARRAYFORMULA(IF(A2:A="",, ` +
-    `IF(${type}="${savings}", "${savings}", IF(${type}="${income}", "${income}", "${expense}"))))}`);
+  setKindFormula_(ctx, sh);
 
   sh.getRange('A2:A').setNumberFormat('yyyy-mm-dd');
   setRule_(sh, 'A2:A', SpreadsheetApp.newDataValidation().requireDate().build());
@@ -197,17 +232,38 @@ function buildTransactions_(ctx, sh) {
 }
 
 /**
- * Category, subcategory, account and member dropdowns on adjacent columns
- * starting at `firstCol` (Transactions: C..F, Recurring: D..G).
+ * Transactions' Type column (L): each row's category type from Categories.
+ * A formula column, so App → Rebuild summary tabs writes it again.
  */
-function setListRules_(ctx, sh, firstCol) {
+function setKindFormula_(ctx, sh) {
+  sh.getRange(1, TX.KIND).setFormula(
+    `={"${ctx.m.transactions.kind}"; ARRAYFORMULA(IF(A2:A="",, ${categoryTypeOf_(ctx, 'C2:C')}))}`);
+}
+
+/**
+ * Formula part, for ARRAYFORMULA: the category type of each category in
+ * `categories` (e.g. 'C2:C'), looked up on Categories; a blank or unknown type
+ * counts as Expense.
+ */
+function categoryTypeOf_(ctx, categories) {
+  const { expense, savings, income } = ctx.m.categoryType;
+  const type = `IFERROR(VLOOKUP(${categories}, ${ctx.ref('categories')}A:C, 3, FALSE), "")`;
+  return `IF(${type}="${savings}", "${savings}", IF(${type}="${income}", "${income}", "${expense}"))`;
+}
+
+/**
+ * Category, subcategory, account and member dropdowns on adjacent columns
+ * starting at `firstCol` (Transactions: C..F, Recurring: D..G). `count`
+ * stops early: Budget plan (A..B) has only the first two.
+ */
+function setListRules_(ctx, sh, firstCol, count) {
   const lists = [
     listFromRange_(ctx.sheet('categories').getRange(`${CATEGORY_LIST_COL}2:${CATEGORY_LIST_COL}`)),
     listFromRange_(ctx.sheet('categories').getRange('B2:B'), true),
     listFromRange_(ctx.sheet('accounts').getRange('A2:A')),
     listFromRange_(ctx.sheet('settings').getRange('A2:A')),
   ];
-  lists.forEach((rule, i) => {
+  lists.slice(0, count || lists.length).forEach((rule, i) => {
     sh.getRange(2, firstCol + i, sh.getMaxRows() - 1, 1).setDataValidation(rule);
   });
 }
@@ -227,13 +283,28 @@ function setRecurringRules_(ctx, sh) {
 // ---------------------------------------------------------------- pure parts (tested)
 
 /**
- * The Categories rule (for A2:D, relative to row 2): the row has a category,
+ * The Categories rule (for A2:C, relative to row 2): the row has a category,
  * and its type (blank counts as `expense`) is not the type of the category's
  * first row.
  */
 function categoryTypeCheckFormula_(expense) {
   const typeOf = (cell) => `IF(${cell}="","${expense}",${cell})`;
-  return `=AND($A2<>"",${typeOf('$D2')}<>${typeOf('VLOOKUP($A2,$A$2:$D,4,FALSE)')})`;
+  return `=AND($A2<>"",${typeOf('$C2')}<>${typeOf('VLOOKUP($A2,$A$2:$C,3,FALSE)')})`;
+}
+
+/**
+ * Formulas for the summary in rows 2..5 of column `col` on Budget plan:
+ * income, savings, expense budget (every other row) and income − savings −
+ * budget, by the type in D. `types` is m.categoryType.
+ */
+function planSummaryFormulas_(types, col) {
+  const sumOf = (type) => `=SUMIF($D$2:$D,"${types[type]}",$C$2:$C)`;
+  return [
+    sumOf('income'),
+    sumOf('savings'),
+    `=SUM($C$2:$C)-${col}2-${col}3`,
+    `=${col}2-${col}3-${col}4`,
+  ];
 }
 
 /**

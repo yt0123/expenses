@@ -8,10 +8,10 @@ const types = gas.MESSAGES.en.categoryType;
 
 test('the subcategory dropdown starts on the first expense category', () => {
   const rows = [
-    ['Income', 'Salary', 5000, 'Income'],
-    ['Savings', 'Savings account', 300, 'Savings'],
-    ['Food', 'Groceries', 600, ''],
-    ['Housing', 'Rent', 1800, 'Expense'],
+    ['Income', 'Salary', 'Income'],
+    ['Savings', 'Savings account', 'Savings'],
+    ['Food', 'Groceries', ''],
+    ['Housing', 'Rent', 'Expense'],
   ];
   assert.equal(gas.firstExpenseCategory_(rows, types), 'Food');
 });
@@ -30,7 +30,7 @@ test('a change is shown with its sign', () => {
 });
 
 test('no expense category leaves the dropdown blank', () => {
-  assert.equal(gas.firstExpenseCategory_([['Income', 'Salary', 5000, 'Income']], types), '');
+  assert.equal(gas.firstExpenseCategory_([['Income', 'Salary', 'Income']], types), '');
   assert.equal(gas.firstExpenseCategory_([], types), '');
 });
 
@@ -51,13 +51,13 @@ test('the Dashboard copy of a summary month is Monthly\'s, moved to its columns'
 
 test('the By category tab lists expense categories with their subcategories, in Categories order', () => {
   const rows = [
-    ['Income', 'Salary', 5000, 'Income'],
-    ['Food', 'Groceries', 600, ''],
-    ['Housing', 'Rent', 1800, ''],
-    ['Food', 'Dining out', 250, ''],
-    ['Food', 'Groceries', 0, ''],
-    ['Savings', 'Savings account', 300, 'Savings'],
-    ['Other', '', 80, ''],
+    ['Income', 'Salary', 'Income'],
+    ['Food', 'Groceries', ''],
+    ['Housing', 'Rent', ''],
+    ['Food', 'Dining out', ''],
+    ['Food', 'Groceries', ''],
+    ['Savings', 'Savings account', 'Savings'],
+    ['Other', '', ''],
   ];
   assert.deepEqual(JSON.parse(JSON.stringify(gas.categoryTree_(rows, types))), [
     { category: 'Food', subcategories: ['Groceries', 'Dining out'] },
@@ -67,7 +67,7 @@ test('the By category tab lists expense categories with their subcategories, in 
 });
 
 test('a category takes the type of its first row', () => {
-  const rows = [['Gifts', 'Given', 0, ''], ['Gifts', 'Received', 0, 'Income']];
+  const rows = [['Gifts', 'Given', ''], ['Gifts', 'Received', 'Income']];
   assert.deepEqual(JSON.parse(JSON.stringify(gas.categoryTree_(rows, types))),
     [{ category: 'Gifts', subcategories: ['Given', 'Received'] }]);
 });

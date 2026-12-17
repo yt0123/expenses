@@ -13,7 +13,7 @@
 
 const SHEET_ORDER = [
   'dashboard', 'byCategory', 'monthly', 'budget', 'income', 'savings', 'transactions',
-  'recurring', 'categories', 'accounts', 'settings', 'lineSettings',
+  'recurring', 'categories', 'plan', 'accounts', 'settings', 'lineSettings',
 ];
 
 // Script property: the book's ID, saved by setup. Web app requests (Api.gs)
@@ -63,6 +63,7 @@ function setupIn_(requested) {
   ensureSheet_(ctx, 'settings', buildSettings_);
   ensureSheet_(ctx, 'accounts', buildAccounts_);
   ensureSheet_(ctx, 'categories', buildCategories_);
+  ensureSheet_(ctx, 'plan', buildPlan_);
   ensureSheet_(ctx, 'recurring', buildRecurring_);
   ensureSheet_(ctx, 'transactions', buildTransactions_);
   if (createdTransactions) {
@@ -83,6 +84,8 @@ function rebuildSummaries_(ctx) {
   ctx = Object.assign({}, ctx, { currency: currency_(ctx) }); // read Settings once, not per formula
   applyCurrencyToDataTabs_(ctx);
   applyCategoryTypeCheck_(ctx);
+  setKindFormula_(ctx, ctx.sheet('transactions'));
+  setListRules_(ctx, ctx.sheet('transactions'), TX.CATEGORY); // e.g. the category list moved
   applySubcategoryCheck_(ctx, ctx.sheet('transactions'), TX.CATEGORY);
   applySubcategoryCheck_(ctx, ctx.sheet('recurring'), RC.CATEGORY);
   setRecurringRules_(ctx, ctx.sheet('recurring')); // e.g. new Frequency options

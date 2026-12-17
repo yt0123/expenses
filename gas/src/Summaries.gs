@@ -17,14 +17,14 @@ const MONTHLY_HEAD_ROW = 4; // Monthly's summary header; its months follow, then
 function expenseCategories_(ctx) {
   const C = ctx.ref('categories');
   const { savings, income } = ctx.m.categoryType;
-  return `UNIQUE(FILTER(${C}A2:A, ${C}A2:A<>"", ${C}D2:D<>"${savings}", ${C}D2:D<>"${income}"))`;
+  return `UNIQUE(FILTER(${C}A2:A, ${C}A2:A<>"", ${C}C2:C<>"${savings}", ${C}C2:C<>"${income}"))`;
 }
 
-/** Formula: total monthly budget of expense categories, fixed costs included (savings targets and income excluded). */
+/** Formula: total monthly budget of expense categories on Budget plan, fixed costs included (savings targets and income excluded). */
 function expenseBudget_(ctx) {
-  const C = ctx.ref('categories');
+  const P = ctx.ref('plan');
   const { savings, income } = ctx.m.categoryType;
-  return `SUM(${C}C:C)-SUMIFS(${C}C:C,${C}D:D,"${savings}")-SUMIFS(${C}C:C,${C}D:D,"${income}")`;
+  return `SUM(${P}C2:C)-SUMIFS(${P}C2:C,${P}D2:D,"${savings}")-SUMIFS(${P}C2:C,${P}D2:D,"${income}")`;
 }
 
 /** SUMIFS criteria pair limiting Transactions to one category type. */
@@ -161,7 +161,7 @@ function addSubcategoryBlock_(ctx, sh, categoriesA1) {
 
   sh.getRange(SUBCATEGORY_ROW, 1).setValue(m.monthly.subcategoryTitle).setFontWeight('bold');
   sh.getRange(pick)
-    .setValue(firstExpenseCategory_(readRows_(ctx.sheet('categories'), 4), m.categoryType))
+    .setValue(firstExpenseCategory_(readRows_(ctx.sheet('categories'), 3), m.categoryType))
     .setDataValidation(listFromRange_(sh.getRange(categoriesA1)))
     .setFontWeight('bold')
     .setBackground('#fff8e1');
@@ -177,7 +177,7 @@ function addSubcategoryBlock_(ctx, sh, categoriesA1) {
 // The By category tab: a month dropdown in B1 (resolved in B2), then from
 // BY_CATEGORY_MONTH_ROW a pie of that month's spending by category and, under
 // it, each expense category with its subcategories grouped under it, against
-// their budgets. The rows come from Categories when the tab is built.
+// their budgets on Budget plan. The rows come from Categories when the tab is built.
 const BY_CATEGORY_MONTH_ROW = 4;
 const BY_CATEGORY_NAMES_COL = 'AS';  // hidden: each row's category and subcategory (AS:AT)
 const BY_CATEGORY_PIE_COL = 'AV';    // hidden: category rows only, for the pie (AV:AW)
@@ -201,11 +201,11 @@ function addMonthCategories_(ctx, sh) {
   const { m } = ctx;
   const money = currency_(ctx).format;
   const T = ctx.ref('transactions');
-  const C = ctx.ref('categories');
+  const P = ctx.ref('plan');
   const top = BY_CATEGORY_MONTH_ROW;
   const head = top + CHART_ROWS;
   const first = head + 1;
-  const tree = categoryTree_(readRows_(ctx.sheet('categories'), 4), m.categoryType);
+  const tree = categoryTree_(readRows_(ctx.sheet('categories'), 3), m.categoryType);
 
   // Each category's row, then one row per subcategory under it; names in the hidden AS:AT.
   const rows = [];
@@ -230,10 +230,10 @@ function addMonthCategories_(ctx, sh) {
   sh.getRange(first, 2, rows.length, 4).setFormulas(rows.map((row, i) => {
     const r = first + i;
     const ofSub = row.subcategory === '' ? '' : `,${T}$D:$D,${sub(r)}`;
-    const budgetOfSub = row.subcategory === '' ? '' : `,${C}$B:$B,${sub(r)}`;
+    const budgetOfSub = row.subcategory === '' ? '' : `,${P}$B:$B,${sub(r)}`;
     return [
       `=SUMIFS(${T}$B:$B,${T}$C:$C,${cat(r)}${ofSub},${T}$K:$K,$B$2)`,
-      `=SUMIFS(${C}$C:$C,${C}$A:$A,${cat(r)}${budgetOfSub})`,
+      `=SUMIFS(${P}$C:$C,${P}$A:$A,${cat(r)}${budgetOfSub})`,
       `=IF(AND(N(C${r})=0,N(B${r})=0),"",C${r}-B${r})`,
       `=IF(N(C${r})=0,"",B${r}/C${r})`,
     ];
@@ -367,7 +367,7 @@ function buildBudget_(ctx, sh) {
   const { m } = ctx;
   const money = currency_(ctx).format;
   const T = ctx.ref('transactions');
-  const C = ctx.ref('categories');
+  const P = ctx.ref('plan');
   const top = SECTION_TOTAL_ROW;
   const head = SECTION_HEAD_ROW;
   const first = SECTION_FIRST_ROW;
@@ -388,7 +388,7 @@ function buildBudget_(ctx, sh) {
   for (let i = 0; i < SLOTS; i++) {
     const r = first + i;
     byCategory.push([
-      `=IF($A${r}="","",SUMIFS(${C}$C:$C,${C}$A:$A,$A${r}))`,
+      `=IF($A${r}="","",SUMIFS(${P}$C:$C,${P}$A:$A,$A${r}))`,
       `=IF($A${r}="","",SUMIFS(${T}$B:$B,${T}$C:$C,$A${r},${T}$K:$K,$B$2))`,
       `=IF(OR($A${r}="",AND(B${r}=0,C${r}=0)),"",B${r}-C${r})`,
       `=IF(OR($A${r}="",B${r}=0),"",C${r}/B${r})`,
@@ -441,7 +441,7 @@ function addRecurringHelper_(ctx, sh) {
         `AND(${R}$I${k}="${m.frequency.yearly}",${R}$J${k}=MONTH(${start}))),` +
       `OR(${R}$K${k}="",${R}$K${k}<=EOMONTH(${start},0)),` +
       `OR(${R}$L${k}="",${R}$L${k}>=${start}))`;
-    const type = `IFERROR(VLOOKUP(${R}$D${k},${C}$A:$D,4,FALSE),"")`;
+    const type = `IFERROR(VLOOKUP(${R}$D${k},${C}$A:$C,3,FALSE),"")`;
     rows.push([
       `=IF(${R}$B${k}="","",${R}$B${k})`,
       `=IF(${name}="","",${R}$H${k})`,
@@ -485,13 +485,15 @@ function addRecurringSection_(ctx, sh, type, title, headers, emptyText) {
 
 /**
  * Categories rows of one type, from column A: Category | Subcategory |
- * Target | Actual this month | % reached, with totals in SECTION_TOTAL_ROW.
+ * Target (from Budget plan) | Actual this month | % reached, with totals in
+ * SECTION_TOTAL_ROW.
  * The total counts every row of the type, including ones entered without a
  * subcategory.
  */
 function addByCategorySection_(ctx, sh, type, title, headers) {
   const T = ctx.ref('transactions');
   const C = ctx.ref('categories');
+  const P = ctx.ref('plan');
   const top = SECTION_TOTAL_ROW;
   const head = SECTION_HEAD_ROW;
   const first = SECTION_FIRST_ROW;
@@ -504,16 +506,17 @@ function addByCategorySection_(ctx, sh, type, title, headers) {
   ]]);
   sh.getRange(`A${head}:E${head}`).setValues([headers]);
   sh.getRange(`A${first}`).setFormula(
-    `=IFERROR(FILTER(${C}A2:C, ${C}D2:D="${ctx.m.categoryType[type]}"), "")`);
+    `=IFERROR(FILTER(${C}A2:B, ${C}C2:C="${ctx.m.categoryType[type]}"), "")`);
   const rows = [];
   for (let i = 0; i < SLOTS; i++) {
     const r = first + i;
     rows.push([
+      `=IF($A${r}="","",SUMIFS(${P}$C:$C,${P}$A:$A,$A${r},${P}$B:$B,$B${r}))`,
       `=IF($A${r}="","",SUMIFS(${T}$B:$B,${T}$C:$C,$A${r},${T}$D:$D,$B${r},${T}$K:$K,$B$2))`,
       `=IF(OR($A${r}="",N(C${r})=0),"",D${r}/C${r})`,
     ]);
   }
-  sh.getRange(first, 4, SLOTS, 2).setFormulas(rows);
+  sh.getRange(first, 3, SLOTS, 3).setFormulas(rows);
   sh.getRange(`C${top}:D${last}`).setNumberFormat(currency_(ctx).format);
   sh.getRange(`E${top}:E${last}`).setNumberFormat(PCT);
   styleHeader_(sh.getRange(`A${head}:E${head}`));
@@ -848,11 +851,11 @@ function addPeriodPicker_(ctx, sh, period) {
 
 /**
  * The first expense category in Categories rows ([category, subcategory,
- * amount, type]), the dropdown's starting value. Any type but Savings and
+ * type]), the dropdown's starting value. Any type but Savings and
  * Income counts as an expense, as in expenseCategories_. '' when there is none.
  */
 function firstExpenseCategory_(rows, types) {
-  const row = rows.find(([category, , , type]) => category !== '' && isExpenseType_(type, types));
+  const row = rows.find(([category, , type]) => category !== '' && isExpenseType_(type, types));
   return row ? row[0] : '';
 }
 
@@ -867,16 +870,16 @@ function signedFormat_(format) {
 }
 
 /**
- * Expense categories of Categories rows ([category, subcategory, amount,
- * type]) in their order, each with its subcategories in order, without
- * duplicates or blanks. Any type but Savings and Income is an expense.
+ * Expense categories of Categories rows ([category, subcategory, type]) in
+ * their order, each with its subcategories in order, without duplicates or
+ * blanks. Any type but Savings and Income is an expense.
  * Unlike expenseCategories_, a category takes the type of its first row, as
  * in Transactions L.
  */
 function categoryTree_(rows, types) {
   const tree = [];
   const byName = new Map();
-  rows.forEach(([category, subcategory, , type]) => {
+  rows.forEach(([category, subcategory, type]) => {
     if (category === '') return;
     if (!byName.has(category)) {
       const node = { category, subcategories: [], expense: isExpenseType_(type, types) };

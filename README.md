@@ -117,7 +117,8 @@ are not converted. To add a currency, add it to `CURRENCIES` in
 | Savings | Savings by subcategory (target vs saved); recurring savings transfers (expected vs posted), on the right | Month cell only |
 | Transactions | One row per expense; the single source of truth | Yes |
 | Recurring | Templates for recurring items: fixed costs, savings transfers, salary | Yes |
-| Categories | Categories, subcategories, type (Expense / Savings / Income), monthly budget (fixed costs included), savings target or expected income | Yes |
+| Categories | Categories, subcategories and type (Expense / Savings / Income) | Yes |
+| Budget plan | The monthly amount per category or subcategory: budget (fixed costs included), savings target or expected income; on the right, the month's totals and income − savings − budget | Yes |
 | Accounts | Payment methods | Yes |
 | Settings | Members ("Paid / received by"), currency, entry form link | Yes |
 | LINE settings | Members' LINE IDs; added by *App → Set up LINE mini app…* | Yes |
@@ -150,8 +151,8 @@ Automatic transfers go in **Recurring** and are posted monthly.
   the category chart leave them out.
 - They are shown separately: *Saved* on the Dashboard, a *Savings* column on
   Monthly, and the **Savings** tab: target vs saved per subcategory (the
-  budget column on Categories is the monthly target), and whether this
-  month's recurring transfers were posted.
+  amount on Budget plan is the monthly target), and whether this month's
+  recurring transfers were posted.
 
 ## Income
 
@@ -160,8 +161,8 @@ Income works the same way: a category of type `Income` / `収入` (starter data:
 as positive numbers. A regular salary goes in **Recurring**; the starter one is
 *Variable*, so it is posted as an estimate and you confirm the actual amount.
 
-- Income is not spending, and its Categories amount is the expected monthly
-  income, not a budget.
+- Income is not spending, and its amount on Budget plan is the expected
+  monthly income, not a budget.
 - Dashboard: *Income*, *Savings rate* (saved ÷ income), *Fixed-cost ratio* (fixed ÷ income) and *Left over*
   (income − spent − saved), plus an *Income vs. expenses* chart by month
   whose lines show expenses and savings as a share of income (right axis).
@@ -268,8 +269,8 @@ added to Transactions right away, with Source = Form.
 ## Rebuilding
 
 *App → Rebuild summary tabs* recreates Dashboard, By category, Monthly,
-Budget, Income and Savings from scratch. Running `setup` again is safe too: data tabs are only created
-when missing, never overwritten.
+Budget, Income and Savings from scratch. Running `setup` again is safe too:
+data tabs are only created when missing, never overwritten.
 
 ## Third-party apps
 

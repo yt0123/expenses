@@ -10,7 +10,8 @@ test('headers match the column layout', () => {
     assert.equal(m.transactions.headers.length, gas.TX.CONFIRMED, lang);
     assert.equal(m.recurring.headers.length, gas.RC_COLS, lang);
     assert.equal(m.monthly.headers.length, gas.MONTHLY_COLS, lang);
-    assert.equal(m.categories.headers.length, 4, lang);
+    assert.equal(m.categories.headers.length, 3, lang);
+    assert.equal(m.plan.headers.length, 3, lang); // D is the type, a formula
     assert.equal(m.budget.fixedHeaders.length, 5, lang);
     assert.equal(m.budget.byCategoryHeaders.length, 5, lang);
     assert.equal(m.byCategory.headers.length, 5, lang);
@@ -47,9 +48,23 @@ test('the yearly dashboard figures are monthly ones that make sense for a year',
 
 test('the Categories type check compares each row with the first row of its category', () => {
   assert.equal(gas.categoryTypeCheckFormula_('支出'),
-    '=AND($A2<>"",IF($D2="","支出",$D2)<>IF(VLOOKUP($A2,$A$2:$D,4,FALSE)="","支出",VLOOKUP($A2,$A$2:$D,4,FALSE)))');
-  // Column D is the type, as the formula assumes.
-  LANGS.forEach((lang) => assert.equal(gas.MESSAGES[lang].categories.headers.length, 4, lang));
+    '=AND($A2<>"",IF($C2="","支出",$C2)<>IF(VLOOKUP($A2,$A$2:$C,3,FALSE)="","支出",VLOOKUP($A2,$A$2:$C,3,FALSE)))');
+  // Column C is the type, as the formula assumes.
+  LANGS.forEach((lang) => assert.equal(gas.MESSAGES[lang].categories.headers.length, 3, lang));
+});
+
+test('the Budget plan summary sums column C by the type in column D', () => {
+  assert.deepEqual([...gas.planSummaryFormulas_(gas.MESSAGES.ja.categoryType, 'G')], [
+    '=SUMIF($D$2:$D,"収入",$C$2:$C)',
+    '=SUMIF($D$2:$D,"貯蓄",$C$2:$C)',
+    '=SUM($C$2:$C)-G2-G3',
+    '=G2-G3-G4',
+  ]);
+  // Each sits after a blank column: the summary right of the plan's Type, the
+  // category list right of Categories' Type. Each figure has a label.
+  assert.equal(gas.colNumber_(gas.PLAN_SUMMARY_COL), gas.colNumber_('D') + 2);
+  assert.equal(gas.colNumber_(gas.CATEGORY_LIST_COL), gas.colNumber_('C') + 2);
+  LANGS.forEach((lang) => assert.equal(Object.keys(gas.MESSAGES[lang].plan.summary).length, 5, lang));
 });
 
 test('the Subcategory check looks the pair up on Categories through INDIRECT', () => {

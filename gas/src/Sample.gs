@@ -3,8 +3,9 @@
  * that show how it works. Names referenced here (categories, accounts) must
  * exist in the same language's lists (checked by `npm test`).
  *
- * categories: [category, subcategory, monthly budget or savings target, type?];
- * type is 'expense' (default) | 'savings' | 'income'.
+ * categories: [category, subcategory, monthly amount, type?]; type is
+ * 'expense' (default) | 'savings' | 'income'. The rows go to Categories, and
+ * those with an amount (budget, savings target or expected income) to Budget plan.
  * recurring: frequency is 'monthly' | 'oddMonths' | 'evenMonths' | 'yearly', type is 'fixed' | 'variable';
  * they are translated through MESSAGES when written.
  * transactions: [day of month, amount, category, subcategory, account, memo].
